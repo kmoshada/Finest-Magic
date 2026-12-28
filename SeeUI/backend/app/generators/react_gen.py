@@ -24,6 +24,7 @@ from app.generators.utils import (
     range_props,
     svg_icon_path,
 )
+from app.models import Component
 
 
 def css_background(props: dict, fallback: str) -> str:
@@ -34,8 +35,6 @@ def css_background(props: dict, fallback: str) -> str:
         return f"linear-gradient({format_number(angle)}deg, {start}, {end})"
     return normalize_hex(props.get("background"), fallback)
 
-
-from app.models import Component
 
 _canvas: ContextVar[tuple[float, float]] = ContextVar(
     "react_canvas", default=(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT)
