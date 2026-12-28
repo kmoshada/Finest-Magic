@@ -2,16 +2,16 @@ import React from 'react';
 
 export const Button = ({
   label = 'Button',
-  background = '#8a2be2',
+  background = '#185de0',
   color = '#ffffff',
   fontSize = 16,
   borderRadius = 8,
 }) => {
   return (
-    <button
-      type="button"
-      tabIndex={-1}
+    <span
       style={{
+        display: 'grid',
+        placeItems: 'center',
         width: '100%',
         height: '100%',
         background,
@@ -30,6 +30,6 @@ export const Button = ({
       }}
     >
       {label}
-    </button>
+    </span>
   );
 };

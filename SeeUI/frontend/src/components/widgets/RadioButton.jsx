@@ -3,8 +3,8 @@ import React from 'react';
 export const RadioButton = ({
   label = 'Radio option',
   checked = true,
-  activeColor = '#8a2be2',
-  color = '#e0e0e0',
+  activeColor = '#185de0',
+  color = '#203047',
   fontSize = 15,
 }) => {
   return (
@@ -29,7 +29,7 @@ export const RadioButton = ({
           height: '1.15em',
           flexShrink: 0,
           borderRadius: '50%',
-          border: `2px solid ${checked ? activeColor : '#6a6a8a'}`,
+          border: `2px solid ${checked ? activeColor : '#68778d'}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

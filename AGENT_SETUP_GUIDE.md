@@ -42,7 +42,11 @@ curl http://localhost:8000/health
 - **MCP Endpoint**: `http://localhost:8000/mcp`
 - **API Docs**: `http://localhost:8000/docs`
 
-> **Security**: Before exposing SeeUI beyond `localhost`, set `SEEUI_MCP_TOKEN` (and optionally `SEEUI_MCP_ALLOWED_HOSTS` / `SEEUI_MCP_ALLOWED_ORIGINS`) in your environment or `.env` file. If `SEEUI_MCP_TOKEN` is empty, the server logs a startup warning and `/mcp` accepts unauthenticated requests.
+Compose binds to loopback by default. For shared installations, follow the
+[HTTPS and workspace login instructions](README.md#shared-installations).
+The MCP bearer token is separate from owner and viewer passwords. If a
+workspace password is configured, MCP requires a token to start accepting
+requests.
 
 Example `.env` inside `SeeUI/`:
 
@@ -127,16 +131,18 @@ If `SEEUI_MCP_TOKEN` is configured, include the bearer header:
 
 ## 4. Install the `seeui-live-design` Skill
 
-The skill instructions are maintained in this repository at:
-
-- Root source: `SKILL.md`
-- Project skill copies:
-  - `.agents/skills/seeui-live-design/SKILL.md`
-  - `.opencode/skills/seeui-live-design/SKILL.md`
-
 ### Workspace-level setup
 
-If your agent runs inside this repository, the skill is already present under `.agents/skills/seeui-live-design/` and `.opencode/skills/seeui-live-design/`.
+Both `.agents/skills/seeui-live-design/SKILL.md` and
+`.opencode/skills/seeui-live-design/SKILL.md` link to the root
+[`SKILL.md`](SKILL.md). Updating the root file updates both project skills.
+Reload the agent to pick up the changes.
+
+To try the skill with MCP connected, use a prompt like this one.
+
+> Use seeui-live-design to start a separate React signup demo. Put the email
+> field and button in a row on desktop and stack them below 600 px. Show a
+> confirmation on Enter or click. Share the live link and request my review.
 
 ### Using the skill in another project (Antigravity, Claude Code, Codex, OpenCode, or any AI tool)
 
@@ -175,6 +181,8 @@ git log --oneline HEAD..origin/$(git rev-parse --abbrev-ref HEAD)
 ```
 
 If `git log` outputs commits, updates are available.
+
+[Back up the data volume](README.md#backup-upgrade-and-restore) before upgrading.
 
 ### Update the repository
 
@@ -227,4 +235,6 @@ cd ../frontend && npm test -- --run && npm run build
 | `401 Invalid or missing MCP token` | Ensure the agent sends `Authorization: Bearer <SEEUI_MCP_TOKEN>` matching the server env. |
 | Browser does not open on `open_ui_session` | Set `SEEUI_AUTO_OPEN=0` in Docker/remote setups and open the returned `live_url` manually. |
 | API/WebSocket calls hit `localhost:8000` on a custom domain | Use the single-container Docker image (built with `VITE_API_URL=""` for same-origin relative URLs). |
-| Agent uses stale instructions after updating | Re-copy `SKILL.md` into the agent's skill directory and reload the agent. |
+| MCP returns `403 MCP is disabled` | With workspace login enabled, set `SEEUI_MCP_TOKEN` on the server, restart it and configure the matching bearer token in the client. |
+| Review controls are missing | Sign in as `owner` for the live session. Viewers have read-only access. |
+| Agent uses stale instructions after updating | Reload the agent. Refresh any separately copied `SKILL.md` files first. |

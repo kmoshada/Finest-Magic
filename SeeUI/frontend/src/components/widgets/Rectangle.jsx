@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const Rectangle = ({ background = '#8a2be2', borderRadius = 12 }) => {
+export const Rectangle = ({ background = '#185de0', borderRadius = 12 }) => {
   return (
     <div
       style={{

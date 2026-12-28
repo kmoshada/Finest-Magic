@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const Label = ({ text = 'Label', color = '#e0e0e0', fontSize = 16 }) => {
+export const Label = ({ text = 'Label', color = '#203047', fontSize = 16 }) => {
   return (
     <div
       style={{

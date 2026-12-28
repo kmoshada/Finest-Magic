@@ -1,159 +1,142 @@
 ---
 name: seeui-live-design
-description: Build and iteratively edit UI designs live in SeeUI through its MCP server. Use when the user asks to create, redesign, or change a UI in SeeUI, or when a SeeUI MCP server is available. Always keeps edits in the same live session and browser tab across follow-up requests.
+description: Create or edit a live SeeUI canvas through MCP, add responsive layouts and interactions, and retrieve approved React, Flutter, Kivy or Flet code. Use for SeeUI design requests, follow-up edits to a live session, and exports from that session.
 ---
 
-# SeeUI Live Design
+# SeeUI live design
 
-SeeUI exposes a self-hosted MCP server (Streamable HTTP at `/mcp`) that edits a
-live browser canvas. The user watches widgets appear and change in real time
-and can co-edit the same canvas.
+Use the connected SeeUI MCP server to edit the canvas the user can see.
+For work on the editor's own source code, use the repository workflow.
 
-## Core rules
+## Open the right canvas
 
-1. **Always call `open_ui_session` first**, even for follow-up requests.
-   - With no arguments it reuses the active live session, returning the same
-     `session_id` and `live_url`, so the user keeps watching the same browser
-     tab.
-   - Pass `session_id` to explicitly reopen a known session.
-   - Pass `new_session: true` **only** when the user asks for a brand-new,
-     unrelated design. Never use it for edits or follow-ups.
-2. **Keep using the same `session_id`** returned by `open_ui_session` for every
-   later tool call. Do not call `open_ui_session` again mid-task.
-3. **The browser opens/attaches automatically when possible**, but always
-   include `live_url` in your reply as a markdown link so the user can open it
-   manually if needed (for example with a remote or Docker backend).
-4. **Wait for the viewer when the user wants to watch**: after sharing the
-   link, call `wait_for_viewer(session_id)` before making edits. If it times
-   out, continue building and remind the user of the link.
-5. **Build incrementally** (a few widgets per call, grouped by section) so the
-   user can see the UI being built live instead of receiving one final dump.
-6. **Never write generated files before approval.** Only `get_approved_code`
-   after `wait_for_review` returns `approved` provides the accepted files.
+1. Start each design request with `open_ui_session`. For a follow-up, pass
+   the known `session_id` so another user's active tab cannot redirect the
+   edit. Without an ID, `open_ui_session()` reuses the active session or
+   creates one if none exists. Use `new_session: true` only for a separate
+   design the user requested.
+2. **Use the returned `id` as `session_id` in subsequent calls.** Check
+   `reused`, `name`, `target`, canvas dimensions and `components` before
+   changing anything. If the session is missing or looks unrelated, use
+   `list_sessions()` to locate the intended canvas. Resolve ambiguity with
+   the user before editing.
+3. Share the returned `live_url` as a clickable link. Docker and remote
+   servers may leave the browser closed. If the user wants to watch, call
+   `wait_for_viewer(session_id, timeout_seconds=30)` after sharing the link.
+   On timeout, keep the same link and proceed unless asked to wait.
 
-## Standard live workflow
+The default endpoint is `http://localhost:8000/mcp` (Streamable HTTP).
+On shared installations, the browser's `owner` can edit and review, while
+`viewer` has read-only access across the workspace. A connected viewer
+may be unable to approve. MCP uses its own bearer token. Check the agent's
+token configuration on a 401. If workspace login is enabled without
+`SEEUI_MCP_TOKEN`, MCP returns 403. Keep credentials out of links and chat.
 
-1. `open_ui_session()` — reuses the active session or creates one if none
-   exists. Save `session_id` and `live_url` from the response.
-   - For a new design, call `open_ui_session(name="...", target="react")` or
-     `open_ui_session(new_session=True, ...)`.
-   - Optional initial widgets can be passed only when creating a session.
-2. Reply to the user with the `live_url` link (markdown link is fine).
-3. Optional: `wait_for_viewer(session_id, timeout_seconds=30)`.
-4. `list_widgets()` (and `list_templates()` if starting from a template) to
-   get valid widget types, defaults, and property names.
-5. Build or edit the design with `add_widget`, `add_widgets`, `update_widget`,
-   `delete_widget`, `set_target`, `set_canvas`, `apply_template`.
-6. Inspect the current state with `get_session(session_id)` if needed.
-7. `request_review(session_id, message="...")`.
-8. `wait_for_review(session_id, timeout_seconds=50)`:
-   - `approved` → call `get_approved_code(session_id)` and write the returned
-     `files` into the user's codebase.
-   - `rejected` → read `review_comment`, update widgets in the **same**
-     session, then call `request_review` and `wait_for_review` again.
-   - `pending_review` (timeout) → call `wait_for_review` again; do not create a
-     new session.
-9. After writing approved files, if the user asks for more changes, go back to
-   step 1 (`open_ui_session()` reuses the same session), edit live, and request
-   review again.
+## Edit incrementally
 
-## Follow-up changes in the same session
+- Read `list_widgets()` for the connected server's `widgets[type].fields`,
+  `default_props`, icons, canvas limits and targets. Use supported fields.
+  For a SeeUI-style design, use white surfaces, dark text and a solid blue
+  accent such as `#185de0`. Preserve the user's existing style on edits.
+- Creation options such as `target`, `name`, `canvas_width` and
+  `canvas_height` do not change a reused session. Initial `widgets` require
+  a new session. Use `set_target(session_id, target)` for `react`, `flutter`,
+  `kivy` or `flet`. Use `set_canvas` only to change the saved design size.
+  It clamps existing widgets to fit. Coordinates start at the top left.
+  The default is 390 × 844 px, with each dimension from 100 to 10000 px.
+- Add one section at a time. `add_widget` takes `widget_type` and optional
+  `widget_id`. Each entry in `add_widgets` uses `type` and optional `id`.
+  Put `x`, `y`, `width` and `height` at the top level of each widget.
+  Put content, styles, layout and actions inside `props`.
+- Refresh with `get_session(session_id)` after co-edits or an uncertain
+  write. Check for existing IDs before retrying. Use `update_widget` with
+  the component's `id` as `widget_id`. Send only changed fields. To remove a
+  property, use `replace_props: true` with all properties to keep.
+- Use `delete_widget` for individual removals. Reserve `clear_canvas` and
+  `apply_template` for intentional replacements. Get template IDs from
+  `list_templates()`. Applying one replaces all widgets, resizes the canvas
+  and renames the session unless `rename: false`.
 
-When the user says "make the button blue", "move it down", or "same changes
-again", this is a follow-up:
+## Responsive layout and actions
 
-- Call `open_ui_session()` with no arguments (or pass the known `session_id`).
-  It returns the existing active session with `reused: true`.
-- Keep using that returned `session_id` for `update_widget` / `add_widget` /
-  `delete_widget` / etc.
-- The open browser tab updates live over WebSocket; do not hand the user a new
-  link or create a new session.
-- If the user explicitly wants a separate design ("start a new screen", "new
-  unrelated design"), pass `new_session: true`.
+Use the editor's **Preview** size selector to try different widths without
+changing saved geometry. The editor shows free positions while Preview and
+the four exports calculate responsive positions.
 
-## Tool reference
+- For a single widget, set `horizontal` to `fixed` (default), `right`,
+  `center` or `stretch`. Center moves with the canvas midpoint and keeps
+  the original offset. Stretch preserves the side margins.
+- For a stack, give every member the same nonempty `__groupId`, `stack`,
+  `gap` and `breakpoint`. Use a distinct group ID for each stack. Members
+  follow component order. A `row` shares the width equally, a `column`
+  stacks vertically, and `auto` switches to a column **below** the breakpoint.
+  Use `free` to keep a group in free positions. Gap defaults to 12 px and
+  breakpoint to 600 px. Leave room below a stack for its tallest layout.
+  Unrelated widgets stay at their own Y positions.
+- Configure clicks on `Button`, `FloatingActionButton` and `Link`, or Enter
+  on `TextField` and `SearchBar`. Use `action: "message"` with `message`,
+  `action: "url"` with a complete HTTP(S) `url` without credentials, or
+  `action: "none"` to disable. These actions display text or open an
+  external page. They do not submit data to a backend or route between screens.
 
-| Tool | Purpose |
-| --- | --- |
-| `open_ui_session` | Open/reuse active live session (`session_id`, `new_session`, optional `name`, `target`, `canvas_width`, `canvas_height`, initial `widgets`) |
-| `wait_for_viewer` | Wait for at least one browser viewer to connect (`timeout_seconds` 0–120, default 30) |
-| `list_widgets` | Widget catalog: types, defaults, editable fields, targets, icons, canvas limits |
-| `list_templates` / `apply_template` | Browse starter templates (`login`, `dashboard`, `profile`) and apply one to a session |
-| `list_sessions` / `get_session` | List sessions (with viewer counts and `active` flag) or inspect one session |
-| `add_widget` / `add_widgets` | Add one or many widgets with defaults merged and geometry clamped |
-| `update_widget` | Move/resize a widget and merge props (or replace props with `replace_props: true`) |
-| `delete_widget` / `clear_canvas` | Remove one widget or clear all widgets |
-| `set_target` | Switch code target: `kivy`, `react`, `flutter`, or `flet` |
-| `set_canvas` | Resize canvas (`width`/`height` 100–10000 px) and clamp widgets |
-| `generate_code` | Preview generated code for the current design without approval |
-| `request_review` | Show the review banner in the browser (`pending_review`) |
-| `wait_for_review` | Wait up to 120 s for `approved` or `rejected` |
-| `get_approved_code` | Return approved files; fails unless the session is approved at the current revision |
+### Example — responsive signup demo
 
-## Canvas and widget rules
+For a separate design, call
+`open_ui_session(new_session=True, name="Newsletter", target="react")`.
+Share its link and check the catalog. Pass this array as `widgets` to
+`add_widgets` with the returned session ID.
 
-- Canvas default: `390 × 844` px. Any size from `100` to `10000` px is valid.
-- Coordinates use a top-left origin; geometry is clamped to the canvas.
-- Widget types include `Button`, `TextField`, `TextArea`, `Label`, `Rectangle`,
-  `Circle`, `Switch`, `Checkbox`, `RadioButton`, `Slider`, `ProgressBar`,
-  `Image`, `Card`, `FloatingActionButton`, `Avatar`, `Divider`, `Icon`,
-  `Dropdown`, `AppBar`, `SearchBar`, `Badge`, `Link`, and `Alert`.
-- Always check `list_widgets` for the exact property names before setting
-  props. `update_widget` merges props by default; use `replace_props: true`
-  when removing keys.
-- `apply_template` replaces all widgets and may rename/resize the session.
-- Any design or target edit after approval invalidates the approval and resets
-  the session to `draft`; a rename does not invalidate approval.
+```json
+[
+  {
+    "id": "email", "type": "TextField",
+    "x": 24, "y": 168, "width": 342, "height": 48,
+    "props": {
+      "placeholder": "Email address",
+      "__groupId": "signup", "stack": "auto", "gap": 12, "breakpoint": 600,
+      "action": "message", "message": "Thanks for trying the demo!"
+    }
+  },
+  {
+    "id": "subscribe", "type": "Button",
+    "x": 24, "y": 228, "width": 342, "height": 48,
+    "props": {
+      "label": "Subscribe",
+      "__groupId": "signup", "stack": "auto", "gap": 12, "breakpoint": 600,
+      "action": "message", "message": "Thanks for trying the demo!"
+    }
+  }
+]
+```
 
-## Error handling and recovery
+At 390 px the button should sit 12 px below the input. At desktop width
+they should share a row. In Preview, pressing Enter in the field and
+clicking Subscribe should show the same message. For a follow-up label
+change, reopen the known session and call
+`update_widget(session_id, widget_id="subscribe", props={"label":"Join"})`.
+This preserves the stack and action.
 
-- **`Session not found`**: call `list_sessions` or `open_ui_session()` to find
-  or reuse an existing session; do not silently create duplicates if the user
-  expects the same canvas.
-- **`An active live session already exists`** (when passing initial `widgets`):
-  use `add_widgets(session_id=..., widgets=...)` on the active session, or
-  `open_ui_session(new_session=True, widgets=...)` for a genuinely new design.
-- **`wait_for_viewer` timed out**: include `live_url` in your reply and continue
-  building in the same session; edits still appear when the user opens it.
-- **`wait_for_review` still `pending_review`**: call it again with the same
-  `session_id`.
-- **`get_approved_code` fails**: the design was not approved or was edited after
-  approval; request review again on the current revision.
-- **No browser opened automatically** (Docker/remote/headless): the backend and
-  an already-open SeeUI tab attach automatically via `/api/sessions/active` when
-  possible; otherwise share `live_url` with the user.
+## Review and export
 
-## Example: new design
-
-User: "Build a login screen in React and show me."
-
-1. `open_ui_session(name="Login screen", target="react")` → returns `id`,
-   `live_url`.
-2. Reply with `[Open the live canvas](live_url)`.
-3. `wait_for_viewer(id, timeout_seconds=30)`.
-4. `list_widgets()`.
-5. Add widgets in small batches: title `Label`, `TextField`s, `Button`, etc.
-6. `request_review(id, message="Login screen is ready for review.")`.
-7. `wait_for_review(id)` → on approval, `get_approved_code(id)` → write files.
-
-## Example: follow-up edit
-
-User: "Make the primary button blue and move it down 20px."
-
-1. `open_ui_session()` → returns the active session with `reused: true` and its
-   `session_id`.
-2. `get_session(session_id)` if the widget id/props are not already known.
-3. `update_widget(session_id=..., widget_id=..., y=..., props={"background": "#2563eb"})`.
-4. Confirm the change is live on the same canvas; no new session or new link.
-
-## Anti-patterns
-
-- Calling `open_ui_session` without checking/reusing the active session and
-  producing a new `live_url` for follow-up edits.
-- Using `new_session: true` for tweaks to an existing design.
-- Building the entire UI in one huge batch before sharing the link.
-- Writing generated code from `generate_code` without user approval.
-- Calling `apply_template` to "reset" a session unless the user asked for a
-  template; it replaces all widgets.
-- Treating a `wait_for_review` timeout as rejection; keep waiting on the same
-  session.
+1. Check the latest components and target. `generate_code` provides a
+   preview only. When ready for review, call
+   `request_review(session_id, message="Try the form in Preview at phone and desktop sizes.")`
+   with a message specific to the design. Then call
+   `wait_for_review(session_id, timeout_seconds=50)`. If review is already
+   pending, go straight to the wait call.
+2. Handle the returned status in the same session.
+   - **pending_review** — a timeout leaves the decision open. Continue
+     waiting if requested, otherwise report the pending review with its
+     link. The user can keep editing and approve the latest revision.
+   - **rejected** — read `review_comment` before editing, since edits clear
+     it. If the decision arrived before the wait and the call errors, read
+     `get_session`. Apply feedback and request review again.
+   - **approved** — call `get_approved_code(session_id)`. If the user
+     requested an export, use only the returned `files` for the approved
+     target. Preserve unrelated project work. A subsequent design, canvas
+     or target edit clears approval and requires a new review.
+3. MCP returns source files. The editor's project ZIP also includes the
+   scaffold. For source-only integration, Kivy uses `kivy>=2.3.0,<3` and
+   `kivymd==1.2.0`, Flet uses 1.x, and Flutter uses 3.35+ with
+   `url_launcher` for URL actions. Check the destination project's
+   dependencies and run the relevant build or tests when integrating.

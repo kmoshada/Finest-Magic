@@ -1,10 +1,10 @@
 import './App.css';
 import Editor from './components/Editor';
 
-function App() {
+function App({ viewer = false }) {
   return (
     <div className="App">
-      <Editor />
+      <Editor viewer={viewer} />
     </div>
   );
 }

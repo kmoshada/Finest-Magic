@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "name": "Reader settings",
+  "target": "react",
+  "canvas_width": 390,
+  "canvas_height": 844,
+  "components": [
+    {
+      "id": "widget-0",
+      "type": "Label",
+      "x": 24,
+      "y": 42,
+      "width": 318,
+      "height": 54,
+      "props": {
+        "text": "Reading preferences",
+        "fontSize": 24,
+        "horizontal": "stretch"
+      }
+    },
+    {
+      "id": "widget-1",
+      "type": "Label",
+      "x": 24,
+      "y": 130,
+      "width": 202,
+      "height": 34,
+      "props": {
+        "text": "Show illustrations"
+      }
+    },
+    {
+      "id": "widget-2",
+      "type": "Switch",
+      "x": 300,
+      "y": 130,
+      "width": 60,
+      "height": 34,
+      "props": {
+        "value": true,
+        "horizontal": "right",
+        "accessibilityLabel": "Show illustrations"
+      }
+    },
+    {
+      "id": "widget-3",
+      "type": "Label",
+      "x": 24,
+      "y": 196,
+      "width": 342,
+      "height": 32,
+      "props": {
+        "text": "Text size",
+        "horizontal": "stretch"
+      }
+    },
+    {
+      "id": "widget-4",
+      "type": "Slider",
+      "x": 24,
+      "y": 242,
+      "width": 342,
+      "height": 42,
+      "props": {
+        "min": 10,
+        "max": 28,
+        "value": 16,
+        "horizontal": "stretch",
+        "accessibilityLabel": "Text size"
+      }
+    },
+    {
+      "id": "widget-5",
+      "type": "Link",
+      "x": 24,
+      "y": 326,
+      "width": 342,
+      "height": 32,
+      "props": {
+        "text": "Learn about accessible reading",
+        "action": "url",
+        "url": "https://www.w3.org/WAI/",
+        "horizontal": "stretch"
+      }
+    }
+  ]
+}

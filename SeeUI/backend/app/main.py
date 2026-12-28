@@ -9,7 +9,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.datastructures import Headers
 
-from app.env import get_env
+from app.access import WorkspaceAccess
+from app.env import get_env, public_app_url
 from app.mcp_server import mcp
 from app.routes import catalog, export, live, projects, sessions, templates
 from app.sessions import SessionError
@@ -59,7 +60,7 @@ mcp_http_app = mcp.streamable_http_app(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     token = (get_env("MCP_TOKEN", "") or "").strip()
-    if not token:
+    if not token and not (get_env("OWNER_PASSWORD") or get_env("VIEWER_PASSWORD")):
         logger.warning(
             "SEEUI_MCP_TOKEN is not set. /mcp is accessible without authentication. "
             "Set SEEUI_MCP_TOKEN before exposing this server beyond localhost."
@@ -108,11 +109,17 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[public_app_url(), "http://127.0.0.1:3000", "http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 app.add_middleware(MCPAuthMiddleware)
+app.add_middleware(WorkspaceAccess)
+
+
+@app.get("/api/access")
+def access(request: Request) -> dict[str, str]:
+    return {"role": request.scope.get("workspace_role", "local")}
 
 
 @app.exception_handler(SessionError)

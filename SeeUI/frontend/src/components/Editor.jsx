@@ -1,11 +1,7 @@
+import { CanvasSettings } from './CanvasSettings';
+import { Glyph } from './Glyph';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  DndContext,
-  DragOverlay,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
+import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { Canvas } from './Canvas';
 import { CodeViewer } from './CodeViewer';
 import { LayersPanel } from './LayersPanel';
@@ -45,10 +41,7 @@ function isEditableElement(element) {
   if (!element) return false;
   const tag = element.tagName;
   return (
-    tag === 'INPUT' ||
-    tag === 'TEXTAREA' ||
-    tag === 'SELECT' ||
-    element.isContentEditable === true
+    tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || element.isContentEditable === true
   );
 }
 
@@ -99,15 +92,12 @@ function expandSelection(components, ids) {
   }
   if (!groups.size) return ids;
   const expanded = components
-    .filter(
-      (component) =>
-        selected.has(component.id) || groups.has(component.props?.__groupId)
-    )
+    .filter((component) => selected.has(component.id) || groups.has(component.props?.__groupId))
     .map((component) => component.id);
   return expanded.length ? expanded : ids;
 }
 
-export default function Editor() {
+export default function Editor({ viewer = false }) {
   const {
     components,
     canvasWidth,
@@ -149,11 +139,20 @@ export default function Editor() {
   const [dragPreview, setDragPreview] = useState(null);
   const [documentName, setDocumentName] = useState('Untitled design');
   const [documentId, setDocumentId] = useState(null);
-  const [isPreview, setIsPreview] = useState(false);
+  const readOnly = viewer || Boolean(shareId);
+  const [previewMode, setIsPreview] = useState(false);
+  const isPreview = readOnly || previewMode;
+  const [drawer, setDrawer] = useState(null);
+  useEffect(() => {
+    const compact = window.matchMedia?.('(max-width: 900px)');
+    const reset = () => setDrawer(null);
+    compact?.addEventListener('change', reset);
+    return () => compact?.removeEventListener('change', reset);
+  }, []);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
   const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
   const [snapEnabled, setSnapEnabled] = useState(true);
-  const [activeModal, setActiveModal] = useState(null);
+  const [activeModal, setActiveModal] = useState(viewer && !shareId && !isLive ? 'projects' : null);
   const [isArchiving, setIsArchiving] = useState(false);
   const [leftTab, setLeftTab] = useState('widgets');
   const [zoom, setZoom] = useState(1);
@@ -183,7 +182,7 @@ export default function Editor() {
   const { sendOperations } = live;
 
   useEffect(() => {
-    if (sessionId || shareId) return undefined;
+    if (sessionId || shareId || viewer) return undefined;
     let cancelled = false;
     let inFlight = false;
     const joinActiveSession = async () => {
@@ -194,9 +193,7 @@ export default function Editor() {
         if (cancelled || !isFreshActiveSession(active)) return;
         const signature = activeSessionSignature(active);
         try {
-          if (
-            window.sessionStorage.getItem(ACTIVE_SESSION_STORAGE_KEY) === signature
-          ) {
+          if (window.sessionStorage.getItem(ACTIVE_SESSION_STORAGE_KEY) === signature) {
             return;
           }
           window.sessionStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, signature);
@@ -220,11 +217,9 @@ export default function Editor() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [sessionId, shareId]);
+  }, [sessionId, shareId, viewer]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } })
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
   const selected = useMemo(
     () => components.find((component) => component.id === selectedId) ?? null,
@@ -244,9 +239,7 @@ export default function Editor() {
 
   useEffect(() => {
     setSelectedIds((current) => {
-      const valid = current.filter((id) =>
-        components.some((component) => component.id === id)
-      );
+      const valid = current.filter((id) => components.some((component) => component.id === id));
       return valid.length === current.length ? current : valid;
     });
   }, [components]);
@@ -257,7 +250,7 @@ export default function Editor() {
     const approvedFiles = approved.approved_files;
     setFiles(approvedFiles);
     setActiveFile((current) =>
-      current && approvedFiles[current] ? current : Object.keys(approvedFiles)[0] ?? null
+      current && approvedFiles[current] ? current : (Object.keys(approvedFiles)[0] ?? null)
     );
     setGeneratedSignature(
       JSON.stringify({
@@ -405,9 +398,7 @@ export default function Editor() {
 
   const handleDuplicateSelection = useCallback(
     (idsToDuplicate = selectedIds) => {
-      const targets = components.filter((component) =>
-        idsToDuplicate.includes(component.id)
-      );
+      const targets = components.filter((component) => idsToDuplicate.includes(component.id));
       if (!targets.length) return;
       const items = duplicateComponents(targets.map((component) => component.id));
       if (isLive) {
@@ -432,9 +423,7 @@ export default function Editor() {
   );
 
   const handleGroup = useCallback(() => {
-    const targets = components.filter((component) =>
-      selectedIds.includes(component.id)
-    );
+    const targets = components.filter((component) => selectedIds.includes(component.id));
     if (targets.length < 2) return;
     const groupId = `g-${newId()}`;
     applyPropUpdates(
@@ -448,20 +437,15 @@ export default function Editor() {
   const handleUngroup = useCallback(() => {
     const groupIds = new Set(
       components
-        .filter(
-          (component) =>
-            selectedIds.includes(component.id) && component.props?.__groupId
-        )
+        .filter((component) => selectedIds.includes(component.id) && component.props?.__groupId)
         .map((component) => component.props.__groupId)
     );
     if (!groupIds.size) return;
-    const targets = components.filter((component) =>
-      groupIds.has(component.props?.__groupId)
-    );
+    const targets = components.filter((component) => groupIds.has(component.props?.__groupId));
     applyPropUpdates(
       targets.map((component) => ({
         id: component.id,
-        removeKeys: ['__groupId'],
+        removeKeys: ['__groupId', 'stack', 'gap', 'breakpoint'],
       }))
     );
   }, [applyPropUpdates, components, selectedIds]);
@@ -492,18 +476,13 @@ export default function Editor() {
   const handleAlignSelection = useCallback(
     (mode) => {
       const targets = components.filter(
-        (component) =>
-          selectedIds.includes(component.id) && !component.props?.__locked
+        (component) => selectedIds.includes(component.id) && !component.props?.__locked
       );
       if (targets.length < 2) return;
       const left = Math.min(...targets.map((component) => component.x));
-      const right = Math.max(
-        ...targets.map((component) => component.x + component.width)
-      );
+      const right = Math.max(...targets.map((component) => component.x + component.width));
       const top = Math.min(...targets.map((component) => component.y));
-      const bottom = Math.max(
-        ...targets.map((component) => component.y + component.height)
-      );
+      const bottom = Math.max(...targets.map((component) => component.y + component.height));
       const centerX = (left + right) / 2;
       const centerY = (top + bottom) / 2;
       const updates = targets.map((component) => {
@@ -529,14 +508,11 @@ export default function Editor() {
   const handleDistributeSelection = useCallback(
     (axis) => {
       const targets = components.filter(
-        (component) =>
-          selectedIds.includes(component.id) && !component.props?.__locked
+        (component) => selectedIds.includes(component.id) && !component.props?.__locked
       );
       if (targets.length < 3) return;
       const horizontal = axis === 'horizontal';
-      const sorted = [...targets].sort((a, b) =>
-        horizontal ? a.x - b.x : a.y - b.y
-      );
+      const sorted = [...targets].sort((a, b) => (horizontal ? a.x - b.x : a.y - b.y));
       const start = horizontal
         ? Math.min(...sorted.map((component) => component.x))
         : Math.min(...sorted.map((component) => component.y));
@@ -562,13 +538,9 @@ export default function Editor() {
   );
 
   const handleCopySelection = useCallback(() => {
-    const targets = components.filter((component) =>
-      selectedIds.includes(component.id)
-    );
+    const targets = components.filter((component) => selectedIds.includes(component.id));
     if (!targets.length) return;
-    clipboardRef.current = targets.map((component) =>
-      JSON.parse(JSON.stringify(component))
-    );
+    clipboardRef.current = targets.map((component) => JSON.parse(JSON.stringify(component)));
   }, [components, selectedIds]);
 
   const handlePasteClipboard = useCallback(() => {
@@ -593,9 +565,7 @@ export default function Editor() {
     });
     addComponents(additions);
     if (isLive) {
-      sendOperations(
-        additions.map((component) => ({ op: 'add', component }))
-      );
+      sendOperations(additions.map((component) => ({ op: 'add', component })));
     }
     setSelectedIds(additions.map((component) => component.id));
   }, [addComponents, isLive, sendOperations]);
@@ -642,9 +612,7 @@ export default function Editor() {
       if (nextWidth === canvasWidth && nextHeight === canvasHeight) return;
       setCanvasSize(nextWidth, nextHeight);
       if (isLive) {
-        sendOperations([
-          { op: 'set_canvas', width: nextWidth, height: nextHeight },
-        ]);
+        sendOperations([{ op: 'set_canvas', width: nextWidth, height: nextHeight }]);
       }
     },
     [canvasHeight, canvasWidth, isLive, sendOperations, setCanvasSize]
@@ -770,24 +738,18 @@ export default function Editor() {
 
   const handleGenerate = useCallback(async () => {
     if (isGenerating) return;
+    setRightSidebarOpen(true);
+    if (window.matchMedia?.('(max-width: 900px)').matches) setDrawer('right');
     setIsGenerating(true);
     setError('');
     try {
       const data = isLive
         ? await generateSessionCode(sessionId, target)
-        : await generateCode(
-            target,
-            components,
-            canvasWidth,
-            canvasHeight,
-            documentName
-          );
+        : await generateCode(target, components, canvasWidth, canvasHeight, documentName);
       const nextFiles = data?.files ?? {};
       setFiles(nextFiles);
       setActiveFile(Object.keys(nextFiles)[0] ?? null);
-      setGeneratedSignature(
-        JSON.stringify({ target, canvasWidth, canvasHeight, components })
-      );
+      setGeneratedSignature(JSON.stringify({ target, canvasWidth, canvasHeight, components }));
       setPanelTab('code');
     } catch (err) {
       setError(`Generation failed: ${describeApiError(err)}`);
@@ -824,14 +786,7 @@ export default function Editor() {
     } finally {
       setIsArchiving(false);
     }
-  }, [
-    canvasHeight,
-    canvasWidth,
-    components,
-    documentName,
-    isArchiving,
-    target,
-  ]);
+  }, [canvasHeight, canvasWidth, components, documentName, isArchiving, target]);
 
   const handleLoadDesign = useCallback(
     async (rawDesign) => {
@@ -866,6 +821,7 @@ export default function Editor() {
         setDocumentId(design.id || null);
         setSelectedIds([]);
         setPanelTab('properties');
+        setDrawer(null);
         setIsPreview(false);
         setError('');
       } catch (err) {
@@ -900,7 +856,13 @@ export default function Editor() {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (isEditableElement(event.target)) return;
+      if (event.key === 'Escape' && (activeModal || drawer || previewMode)) {
+        if (activeModal) setActiveModal(null);
+        else if (drawer) setDrawer(null);
+        else setIsPreview(false);
+        return;
+      }
+      if (activeModal || isPreview || isEditableElement(event.target)) return;
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
       const hasSelection = selectedIds.length > 0;
@@ -954,21 +916,6 @@ export default function Editor() {
         else handleGroup();
         return;
       }
-      if (mod && (event.key === '=' || event.key === '+')) {
-        event.preventDefault();
-        handleZoomChange(zoom + 0.1);
-        return;
-      }
-      if (mod && event.key === '-') {
-        event.preventDefault();
-        handleZoomChange(zoom - 0.1);
-        return;
-      }
-      if (mod && event.key === '0') {
-        event.preventDefault();
-        handleZoomChange(1);
-        return;
-      }
       if (event.key === 'Delete' || event.key === 'Backspace') {
         if (!hasSelection) return;
         event.preventDefault();
@@ -979,13 +926,9 @@ export default function Editor() {
         setSelectedIds([]);
         return;
       }
-      if (
-        hasSelection &&
-        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
-      ) {
+      if (hasSelection && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
         const targets = components.filter(
-          (item) =>
-            selectedIds.includes(item.id) && !item.props?.__locked
+          (item) => selectedIds.includes(item.id) && !item.props?.__locked
         );
         if (!targets.length) return;
         event.preventDefault();
@@ -1009,6 +952,10 @@ export default function Editor() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    activeModal,
+    drawer,
+    isPreview,
+    previewMode,
     applyMoveUpdates,
     canvasHeight,
     canvasWidth,
@@ -1020,12 +967,10 @@ export default function Editor() {
     handleGroup,
     handlePasteClipboard,
     handleUngroup,
-    handleZoomChange,
     isLive,
     redo,
     selectedIds,
     undo,
-    zoom,
   ]);
 
   const fileCount = Object.keys(files).length;
@@ -1034,8 +979,9 @@ export default function Editor() {
   return (
     <div className="editor">
       <Toolbar
+        name={documentName}
+        readOnly={readOnly}
         target={target}
-        onTargetChange={handleTargetChange}
         onGenerate={handleGenerate}
         onUndo={handleUndo}
         onRedo={handleRedo}
@@ -1045,7 +991,9 @@ export default function Editor() {
         componentCount={components.length}
         onClear={handleClear}
         onOpenTemplates={() => setActiveModal('templates')}
-        onOpenProjects={() => setActiveModal('projects')}
+        onOpenProjects={
+          shareId || (viewer && isLive) ? undefined : () => setActiveModal('projects')
+        }
         isPreview={isPreview}
         onTogglePreview={() => setIsPreview((current) => !current)}
       />
@@ -1059,22 +1007,39 @@ export default function Editor() {
             agentActive={live.agentActive}
             error={live.error}
           />
-          <ReviewBanner
-            session={live.session}
-            busy={live.busy}
-            onApprove={live.approveReview}
-            onReject={live.rejectReview}
-          />
+          {!readOnly && (
+            <ReviewBanner
+              session={live.session}
+              busy={live.busy}
+              onApprove={live.approveReview}
+              onReject={live.rejectReview}
+            />
+          )}
         </>
       )}
 
+      {readOnly && error && (
+        <div role="alert" className="error-box">
+          {error}
+        </div>
+      )}
       <DndContext
         sensors={sensors}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <div className={`editor-body${isPreview ? ' is-preview' : ''}`}>
+        <div
+          data-drawer={drawer || undefined}
+          className={`editor-body${isPreview ? ' is-preview' : ''}`}
+        >
+          {!isPreview && drawer && (
+            <button
+              className="drawer-mask"
+              aria-label="Dismiss panel"
+              onClick={() => setDrawer(null)}
+            />
+          )}
           {!isPreview && !leftSidebarOpen && (
             <button
               type="button"
@@ -1096,6 +1061,7 @@ export default function Editor() {
                   className={`panel-tab${leftTab === 'widgets' ? ' is-active' : ''}`}
                   onClick={() => setLeftTab('widgets')}
                 >
+                  <Glyph name="widgets" />
                   Widgets
                 </button>
                 <button
@@ -1105,24 +1071,32 @@ export default function Editor() {
                   className={`panel-tab${leftTab === 'layers' ? ' is-active' : ''}`}
                   onClick={() => setLeftTab('layers')}
                 >
+                  <Glyph name="layers" />
                   Layers
-                  {components.length > 0 && (
-                    <span className="tab-count">{components.length}</span>
-                  )}
+                  {components.length > 0 && <span className="tab-count">{components.length}</span>}
                 </button>
                 <button
                   type="button"
                   className="sidebar-toggle-btn"
-                  onClick={() => setLeftSidebarOpen(false)}
+                  onClick={() => {
+                    if (window.matchMedia?.('(max-width: 900px)').matches) setDrawer(null);
+                    else setLeftSidebarOpen(false);
+                  }}
                   aria-label="Hide left sidebar"
                   title="Hide left sidebar"
                 >
-                  ‹
+                  <Glyph name="left" />
                 </button>
               </div>
               <div className="panel-body">
                 {leftTab === 'widgets' ? (
-                  <Toolbox onAdd={handleAddFromToolbox} />
+                  <Toolbox
+                    onAdd={(type) => {
+                      handleAddFromToolbox(type);
+                      setDrawer(null);
+                      setPanelTab('properties');
+                    }}
+                  />
                 ) : (
                   <LayersPanel
                     components={components}
@@ -1150,10 +1124,17 @@ export default function Editor() {
             onResize={handleResizeComponent}
             canvasWidth={canvasWidth}
             canvasHeight={canvasHeight}
-            onCanvasSizeChange={handleCanvasSizeChange}
+            onTemplates={() => setActiveModal('templates')}
+            onShowLibrary={() => {
+              setLeftSidebarOpen(true);
+              setDrawer('left');
+            }}
+            onShowInspector={() => {
+              setRightSidebarOpen(true);
+              setDrawer('right');
+            }}
             preview={isPreview}
             snapToGrid={snapEnabled}
-            onSnapToGridChange={setSnapEnabled}
             zoom={zoom}
             onZoomChange={handleZoomChange}
           />
@@ -1170,73 +1151,95 @@ export default function Editor() {
             </button>
           )}
           {!isPreview && rightSidebarOpen && (
-          <aside className="sidebar sidebar-right">
-            <div className="panel-tabs" role="tablist" aria-label="Inspector">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={panelTab === 'properties'}
-                className={`panel-tab${panelTab === 'properties' ? ' is-active' : ''}`}
-                onClick={() => setPanelTab('properties')}
-              >
-                Properties
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={panelTab === 'code'}
-                className={`panel-tab${panelTab === 'code' ? ' is-active' : ''}`}
-                onClick={() => setPanelTab('code')}
-              >
-                Code
-                {fileCount > 0 && <span className={`tab-dot${isStale ? ' is-stale' : ''}`} />}
-              </button>
-              <button
-                type="button"
-                className="sidebar-toggle-btn"
-                onClick={() => setRightSidebarOpen(false)}
-                aria-label="Hide right sidebar"
-                title="Hide right sidebar"
-              >
-                ›
-              </button>
-            </div>
-            <div className="panel-body">
-              {panelTab === 'properties' ? (
-                <PropertiesPanel
-                  component={selected}
-                  selectedComponents={selectedComponents}
-                  onChangeProps={handleUpdateProps}
-                  onChangeGeometry={handleUpdateGeometry}
-                  onDuplicate={handleDuplicate}
-                  onDelete={handleDelete}
-                  onBringForward={handleBringForward}
-                  onSendBackward={handleSendBackward}
-                  onAlign={handleAlignSelection}
-                  onDistribute={handleDistributeSelection}
-                  onGroup={handleGroup}
-                  onUngroup={handleUngroup}
-                  onDuplicateSelection={handleDuplicateSelection}
-                  onDeleteSelection={handleDeleteSelection}
-                  canvasWidth={canvasWidth}
-                  canvasHeight={canvasHeight}
-                />
-              ) : (
-                <CodeViewer
-                  target={target}
-                  files={files}
-                  activeFile={activeFile}
-                  onActiveFile={setActiveFile}
-                  onGenerate={handleGenerate}
-                  isGenerating={isGenerating}
-                  error={error}
-                  isStale={isStale}
-                  onDownloadArchive={handleDownloadArchive}
-                  isArchiving={isArchiving}
-                />
-              )}
-            </div>
-          </aside>
+            <aside className="sidebar sidebar-right">
+              <div className="panel-tabs" role="tablist" aria-label="Inspector">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={panelTab === 'properties'}
+                  className={`panel-tab${panelTab === 'properties' ? ' is-active' : ''}`}
+                  onClick={() => setPanelTab('properties')}
+                >
+                  <Glyph name="settings" />
+                  Properties
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={panelTab === 'code'}
+                  className={`panel-tab${panelTab === 'code' ? ' is-active' : ''}`}
+                  onClick={() => setPanelTab('code')}
+                >
+                  <Glyph name="code" />
+                  Code
+                  {fileCount > 0 && <span className={`tab-dot${isStale ? ' is-stale' : ''}`} />}
+                </button>
+                <button
+                  type="button"
+                  className="sidebar-toggle-btn"
+                  onClick={() => {
+                    if (window.matchMedia?.('(max-width: 900px)').matches) setDrawer(null);
+                    else setRightSidebarOpen(false);
+                  }}
+                  aria-label="Hide right sidebar"
+                  title="Hide right sidebar"
+                >
+                  <Glyph name="right" />
+                </button>
+              </div>
+              <div className="panel-body">
+                {panelTab === 'properties' ? (
+                  <>
+                    {selected && (
+                      <PropertiesPanel
+                        component={selected}
+                        selectedComponents={selectedComponents}
+                        onChangeProps={handleUpdateProps}
+                        onChangeGeometry={handleUpdateGeometry}
+                        onDuplicate={handleDuplicate}
+                        onDelete={handleDelete}
+                        onBringForward={handleBringForward}
+                        onSendBackward={handleSendBackward}
+                        onAlign={handleAlignSelection}
+                        onDistribute={handleDistributeSelection}
+                        onGroup={handleGroup}
+                        onStack={(patch) =>
+                          applyPropUpdates(selectedComponents.map(({ id }) => ({ id, patch })))
+                        }
+                        onUngroup={handleUngroup}
+                        onDuplicateSelection={handleDuplicateSelection}
+                        onDeleteSelection={handleDeleteSelection}
+                        canvasWidth={canvasWidth}
+                        canvasHeight={canvasHeight}
+                      />
+                    )}
+                    <CanvasSettings
+                      width={canvasWidth}
+                      height={canvasHeight}
+                      onSize={handleCanvasSizeChange}
+                      snap={snapEnabled}
+                      onSnap={setSnapEnabled}
+                      compact={Boolean(selected)}
+                      target={target}
+                      onTarget={handleTargetChange}
+                    />
+                  </>
+                ) : (
+                  <CodeViewer
+                    target={target}
+                    files={files}
+                    activeFile={activeFile}
+                    onActiveFile={setActiveFile}
+                    onGenerate={handleGenerate}
+                    isGenerating={isGenerating}
+                    error={error}
+                    isStale={isStale}
+                    onDownloadArchive={handleDownloadArchive}
+                    isArchiving={isArchiving}
+                  />
+                )}
+              </div>
+            </aside>
           )}
         </div>
 
@@ -1256,17 +1259,16 @@ export default function Editor() {
 
       <footer className="statusbar">
         <span>
+          <i className="status-dot" />
+          {isLive ? 'Live session' : readOnly ? 'View only' : 'Local workspace'}
+        </span>
+        <span>
           {components.length} {components.length === 1 ? 'widget' : 'widgets'}
         </span>
-        <span className="statusbar-sep">·</span>
-        <span>Target: {targetMeta.label}</span>
         <span className="statusbar-spacer" />
-        <span className="statusbar-hint">
-          {isPreview
-            ? 'Preview mode · click Exit preview to keep editing'
-            : isLive
-              ? 'Live session · changes sync in real time'
-              : 'Del remove · Ctrl+D duplicate · Ctrl+Z undo · Arrows nudge · Ctrl+scroll zoom'}
+        <span>
+          <Glyph name="code" />
+          {targetMeta.label} · {targetMeta.language}
         </span>
       </footer>
 
@@ -1279,7 +1281,11 @@ export default function Editor() {
         open={activeModal === 'projects'}
         onClose={() => setActiveModal(null)}
         onLoad={handleLoadDesign}
-        onSaved={(saved) => setDocumentId(saved.id)}
+        readOnly={readOnly}
+        onSaved={(saved) => {
+          setDocumentId(saved.id);
+          setDocumentName(saved.name);
+        }}
         design={{
           id: documentId || undefined,
           name: documentName,

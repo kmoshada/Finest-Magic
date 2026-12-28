@@ -2,8 +2,8 @@ import React from 'react';
 
 export const Alert = ({
   message = 'This is an alert message.',
-  background = '#2a1f4a',
-  color = '#e0e0e0',
+  background = '#e8f0fe',
+  color = '#203047',
   accentColor = '#fbbf24',
   fontSize = 14,
   borderRadius = 12,

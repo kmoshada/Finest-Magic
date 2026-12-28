@@ -1,9 +1,6 @@
+import { webAddress } from '../lib/layout';
 import { useRef, useState } from 'react';
-import {
-  DEFAULT_CANVAS_HEIGHT,
-  DEFAULT_CANVAS_WIDTH,
-  MIN_SIZE,
-} from '../lib/constants';
+import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH, MIN_SIZE } from '../lib/constants';
 import { ICON_NAMES } from '../lib/icons';
 import { formatDisplayNumber, toColorInput } from '../lib/utils';
 
@@ -203,10 +200,7 @@ const FIELD_SCHEMAS = {
     ],
   },
   RadioButton: {
-    content: [
-      [textField('label', 'Label', 'Radio option')],
-      [booleanField('checked', 'Checked')],
-    ],
+    content: [[textField('label', 'Label', 'Radio option')], [booleanField('checked', 'Checked')]],
     style: [
       [colorField('activeColor', 'Active color')],
       [colorField('color', 'Label color')],
@@ -237,10 +231,7 @@ const FIELD_SCHEMAS = {
     ],
   },
   Link: {
-    content: [
-      [textField('text', 'Text', 'Learn more')],
-      [booleanField('underline', 'Underline')],
-    ],
+    content: [[textField('text', 'Text', 'Learn more')], [booleanField('underline', 'Underline')]],
     style: [
       [colorField('color', 'Text color')],
       [numberField('fontSize', 'Font size', { min: 6, max: 200 })],
@@ -345,14 +336,14 @@ function NumberInput({ value, onChange, min, max }) {
   );
 }
 
-function ColorInput({ value, onChange }) {
+function ColorInput({ label, value, onChange }) {
   return (
     <span className="color-input">
       <input
         type="color"
         value={toColorInput(value)}
         onChange={(event) => onChange(event.target.value)}
-        aria-label="Color picker"
+        aria-label={label + ' color picker'}
       />
       <input
         className="input"
@@ -360,7 +351,7 @@ function ColorInput({ value, onChange }) {
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}
-        aria-label="Hex color"
+        aria-label={label + ' hex color'}
       />
     </span>
   );
@@ -372,7 +363,7 @@ function SelectInput({ value, onChange, options }) {
   );
   const current = normalized.some((option) => option.value === value)
     ? value
-    : normalized[0]?.value ?? '';
+    : (normalized[0]?.value ?? '');
 
   return (
     <select
@@ -444,20 +435,21 @@ function renderField(field, props, setProp) {
   let control;
 
   if (field.kind === 'color') {
-    control = <ColorInput value={value} onChange={change} />;
-  } else if (field.kind === 'number') {
-    control = (
-      <NumberInput value={value} min={field.min} max={field.max} onChange={change} />
+    return (
+      <div className="field" key={field.key}>
+        <span className="field-label">{field.label}</span>
+        <ColorInput label={field.label} value={value} onChange={change} />
+      </div>
     );
+  } else if (field.kind === 'number') {
+    control = <NumberInput value={value} min={field.min} max={field.max} onChange={change} />;
   } else if (field.kind === 'select') {
     const options = typeof field.options === 'function' ? field.options(props) : field.options;
     control = <SelectInput value={value} options={options} onChange={change} />;
   } else if (field.kind === 'list') {
     control = <ListInput value={value} placeholder={field.placeholder} onChange={change} />;
   } else {
-    control = (
-      <TextInput value={value} placeholder={field.placeholder} onChange={change} />
-    );
+    control = <TextInput value={value} placeholder={field.placeholder} onChange={change} />;
   }
 
   return (
@@ -494,10 +486,13 @@ function MultiSelectionPanel({
   onAlign,
   onDistribute,
   onGroup,
+  onStack,
   onUngroup,
   onDuplicate,
   onDelete,
 }) {
+  const layout = selected[0].props;
+  const inGroup = layout.__groupId && selected.every((c) => c.props.__groupId === layout.__groupId);
   const canGroup = selected.length >= 2;
   const canUngroup = selected.some((component) => component.props?.__groupId);
 
@@ -514,18 +509,74 @@ function MultiSelectionPanel({
       <section className="prop-group">
         <h4>Align selection</h4>
         <div className="align-grid" role="group" aria-label="Align selection">
-          <button type="button" className="btn btn-ghost btn-small" title="Align left" aria-label="Align left" onClick={() => onAlign('left')}>⇤</button>
-          <button type="button" className="btn btn-ghost btn-small" title="Align horizontal center" aria-label="Align horizontal center" onClick={() => onAlign('center')}>↔</button>
-          <button type="button" className="btn btn-ghost btn-small" title="Align right" aria-label="Align right" onClick={() => onAlign('right')}>⇥</button>
-          <button type="button" className="btn btn-ghost btn-small" title="Align top" aria-label="Align top" onClick={() => onAlign('top')}>⇧</button>
-          <button type="button" className="btn btn-ghost btn-small" title="Align vertical center" aria-label="Align vertical center" onClick={() => onAlign('middle')}>↕</button>
-          <button type="button" className="btn btn-ghost btn-small" title="Align bottom" aria-label="Align bottom" onClick={() => onAlign('bottom')}>⇩</button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            title="Align left"
+            aria-label="Align left"
+            onClick={() => onAlign('left')}
+          >
+            ⇤
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            title="Align horizontal center"
+            aria-label="Align horizontal center"
+            onClick={() => onAlign('center')}
+          >
+            ↔
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            title="Align right"
+            aria-label="Align right"
+            onClick={() => onAlign('right')}
+          >
+            ⇥
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            title="Align top"
+            aria-label="Align top"
+            onClick={() => onAlign('top')}
+          >
+            ⇧
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            title="Align vertical center"
+            aria-label="Align vertical center"
+            onClick={() => onAlign('middle')}
+          >
+            ↕
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            title="Align bottom"
+            aria-label="Align bottom"
+            onClick={() => onAlign('bottom')}
+          >
+            ⇩
+          </button>
         </div>
         <div className="panel-actions">
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => onDistribute('horizontal')}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => onDistribute('horizontal')}
+          >
             Distribute horizontal
           </button>
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => onDistribute('vertical')}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => onDistribute('vertical')}
+          >
             Distribute vertical
           </button>
         </div>
@@ -533,11 +584,59 @@ function MultiSelectionPanel({
 
       <section className="prop-group">
         <h4>Group</h4>
+        {inGroup && (
+          <>
+            <Field label="Stack layout">
+              <select
+                className="input"
+                value={layout.stack || 'free'}
+                onChange={(e) => onStack({ stack: e.target.value })}
+              >
+                <option value="free">Free position</option>
+                <option value="column">Column</option>
+                <option value="row">Row</option>
+                <option value="auto">Row to column</option>
+              </select>
+            </Field>
+            {layout.stack && layout.stack !== 'free' && (
+              <>
+                <Field label="Gap (px)">
+                  <NumberInput
+                    value={layout.gap ?? 12}
+                    min={0}
+                    max={500}
+                    onChange={(gap) => onStack({ gap: Math.min(500, Math.max(0, gap)) })}
+                  />
+                </Field>
+                {layout.stack === 'auto' && (
+                  <Field label="Stack below (px)">
+                    <NumberInput
+                      value={layout.breakpoint ?? 600}
+                      min={100}
+                      max={10000}
+                      onChange={(breakpoint) =>
+                        onStack({ breakpoint: Math.min(10000, Math.max(100, breakpoint)) })
+                      }
+                    />
+                  </Field>
+                )}
+                <p className="prop-note">
+                  Preview and export arrange this group in layer order, starting at its top left.
+                </p>
+              </>
+            )}
+          </>
+        )}
         <div className="panel-actions">
           <button type="button" className="btn btn-ghost" onClick={onGroup} disabled={!canGroup}>
             Group selection
           </button>
-          <button type="button" className="btn btn-ghost" onClick={onUngroup} disabled={!canUngroup}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={onUngroup}
+            disabled={!canUngroup}
+          >
             Ungroup
           </button>
         </div>
@@ -570,6 +669,7 @@ export function PropertiesPanel({
   onAlign,
   onDistribute,
   onGroup,
+  onStack,
   onUngroup,
   onDuplicateSelection,
   onDeleteSelection,
@@ -584,54 +684,17 @@ export function PropertiesPanel({
         onAlign={onAlign}
         onDistribute={onDistribute}
         onGroup={onGroup}
+        onStack={onStack}
         onUngroup={onUngroup}
         onDuplicate={onDuplicateSelection}
         onDelete={onDeleteSelection}
       />
     );
   }
-  if (!component) {
-    return (
-      <div className="properties">
-        <div className="panel-header">
-          <p className="panel-kicker">Inspector</p>
-          <h2 className="panel-title">Properties</h2>
-        </div>
-        <div className="properties-empty">
-          <div className="empty-icon" aria-hidden="true">
-            ◇
-          </div>
-          <h3>Nothing selected</h3>
-          <p>Select a widget on the canvas to edit its content, style, and position.</p>
-          <ul className="shortcut-list">
-            <li>
-              <kbd>Drag</kbd> move a widget
-            </li>
-            <li>
-              <kbd>Del</kbd> remove selection
-            </li>
-            <li>
-              <kbd>Ctrl</kbd> + <kbd>D</kbd> duplicate
-            </li>
-            <li>
-              <kbd>Ctrl</kbd> + <kbd>Z</kbd> undo
-            </li>
-            <li>
-              <kbd>Arrows</kbd> nudge (Shift = 10px)
-            </li>
-            <li>
-              <kbd>Shift</kbd> + click to multi-select, drag to marquee
-            </li>
-            <li>
-              <kbd>Ctrl</kbd> + <kbd>G</kbd> group, add <kbd>Shift</kbd> to ungroup
-            </li>
-          </ul>
-        </div>
-      </div>
-    );
-  }
+  if (!component) return null;
 
   const { props } = component;
+  const action = props.action || (component.type === 'Link' ? 'url' : 'none');
   const schema = FIELD_SCHEMAS[component.type] ?? { content: [], style: [] };
   const setProp = (key) => (value) => onChangeProps(component.id, { [key]: value });
   const setGeometry = (key) => (value) => onChangeGeometry(component.id, { [key]: value });
@@ -655,6 +718,62 @@ export function PropertiesPanel({
         )}
       </section>
 
+      {['Button', 'FloatingActionButton', 'Link', 'TextField', 'SearchBar'].includes(
+        component.type
+      ) && (
+        <section className="prop-group">
+          <h4>Interaction</h4>
+          <Field
+            label={['TextField', 'SearchBar'].includes(component.type) ? 'On submit' : 'On click'}
+          >
+            <select
+              className="input"
+              value={action}
+              onChange={(e) => setProp('action')(e.target.value)}
+            >
+              <option value="none">None</option>
+              <option value="message">Show message</option>
+              <option value="url">Open URL</option>
+            </select>
+          </Field>
+          {action === 'message' && (
+            <Field label="Message">
+              <TextInput value={props.message} onChange={setProp('message')} />
+            </Field>
+          )}
+          {action === 'url' && (
+            <Field
+              label="URL"
+              hint={
+                !webAddress(props.url || props.href)
+                  ? 'Enter a full HTTP or HTTPS address to enable this action.'
+                  : undefined
+              }
+            >
+              <TextInput
+                value={props.url ?? props.href}
+                onChange={setProp('url')}
+                placeholder="https://example.org"
+              />
+            </Field>
+          )}
+        </section>
+      )}
+      <section className="prop-group">
+        <h4>Responsive layout</h4>
+        <Field label="Horizontal sizing" hint="Use Preview to try different screen sizes.">
+          <select
+            className="input"
+            value={props.horizontal || 'fixed'}
+            onChange={(e) => setProp('horizontal')(e.target.value)}
+          >
+            <option value="fixed">Fixed left</option>
+            <option value="right">Pin right</option>
+            <option value="center">Move with center</option>
+            <option value="stretch">Stretch between edges</option>
+          </select>
+        </Field>
+      </section>
       <section className="prop-group">
         <h4>Style</h4>
         {schema.style.length > 0 ? (
@@ -728,9 +847,7 @@ export function PropertiesPanel({
             className="btn btn-ghost btn-small"
             title="Align right"
             aria-label="Align right"
-            onClick={() =>
-              onChangeGeometry(component.id, { x: canvasWidth - component.width })
-            }
+            onClick={() => onChangeGeometry(component.id, { x: canvasWidth - component.width })}
           >
             ⇥
           </button>
@@ -761,9 +878,7 @@ export function PropertiesPanel({
             className="btn btn-ghost btn-small"
             title="Align bottom"
             aria-label="Align bottom"
-            onClick={() =>
-              onChangeGeometry(component.id, { y: canvasHeight - component.height })
-            }
+            onClick={() => onChangeGeometry(component.id, { y: canvasHeight - component.height })}
           >
             ⇩
           </button>
@@ -776,10 +891,18 @@ export function PropertiesPanel({
           <button type="button" className="btn btn-ghost" onClick={() => onDuplicate(component.id)}>
             Duplicate
           </button>
-          <button type="button" className="btn btn-ghost" onClick={() => onBringForward(component.id)}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => onBringForward(component.id)}
+          >
             Bring forward
           </button>
-          <button type="button" className="btn btn-ghost" onClick={() => onSendBackward(component.id)}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => onSendBackward(component.id)}
+          >
             Send backward
           </button>
           <button type="button" className="btn btn-danger" onClick={() => onDelete(component.id)}>

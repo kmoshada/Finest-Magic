@@ -9,6 +9,7 @@ from app.constants import (
     DEFAULT_CANVAS_WIDTH,
     validate_canvas_size,
 )
+from app.generators.behavior import action, prepare
 from app.generators.utils import (
     boolean,
     bounded,
@@ -43,12 +44,62 @@ function App() {
         position: "relative",
         width: CANVAS_WIDTH,
         height: CANVAS_HEIGHT,
-        background: "#0f0f23",
+        background: "#ffffff",
         overflow: "hidden",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
+      <style>{`
+        .seeui-switch { background: var(--off); padding: 4px; }
+        .seeui-switch:has(:checked) { background: var(--on); justify-content: flex-end; }
+        .seeui-switch:focus-within { outline: 2px solid currentColor; }
+        .seeui-switch span { height: 100%; aspect-ratio: 1; border-radius: 50%; }
+      `}</style>
 '''
+
+_RESPONSIVE = '''import { useLayoutEffect, useRef, useState } from "react";
+
+function frame(view, x, y, width, height, anchor, stretch, index, count, gap, threshold, offset) {
+  if (count) {
+    const pad = Math.min(view / 4, x);
+    gap = Math.min(gap, view / (2 * count));
+    const available = view - 2 * pad;
+    if (threshold < 0 || view < threshold) {
+      return { left: pad, top: y + offset + index * gap, width: available, height };
+    }
+    const size = (available - gap * (count - 1)) / count;
+    return { left: pad + index * (size + gap), top: y, width: size, height };
+  }
+  const delta = view - CANVAS_WIDTH;
+  const size = Math.min(view, Math.max(1, width + stretch * delta));
+  const left = Math.max(0, Math.min(view - size, x + anchor * delta));
+  return { left, top: y, width: size, height };
+}
+
+'''
+
+_MEASURE = '''  const screen = useRef(null);
+  const [view, setView] = useState(CANVAS_WIDTH);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setView(entry.contentRect.width));
+    observer.observe(screen.current);
+    return () => observer.disconnect();
+  }, []);
+'''
+
+
+def _event(component: Component, submit: bool = False) -> str:
+    kind, value = action(component)
+    if kind == "none":
+        return ""
+    call = (
+        f'window.open({js_string(value)}, "_blank", "noopener,noreferrer")'
+        if kind == "url" else f'window.alert({js_string(value)})'
+    )
+    if submit:
+        return f'onKeyDown={{event => {{ if (event.key === "Enter") {call}; }}}}'
+    return f'onClick={{() => {call}}}'
+
 
 _FOOTER = '''    </main>
   );
@@ -69,13 +120,22 @@ def _geometry(component: Component) -> tuple[float, float, float, float]:
 
 def _style(pairs: list[tuple[str, str]]) -> str:
     lines = ["        style={{"]
-    lines.extend(f"          {key}: {value}," for key, value in pairs)
+    for key, value in pairs:
+        entry = f"...{value}" if key == "...frame" else f"{key}: {value}"
+        lines.append(f"          {entry},")
     lines.append("        }}")
     return "\n".join(lines)
 
 
 def _base_style(component: Component) -> list[tuple[str, str]]:
     x, y, width, height = _geometry(component)
+    if frame := component.props.get("__frame"):
+        args = ", ".join(str(value) for value in frame)
+        return [
+            ("position", '"absolute"'),
+            ("...frame", f"frame(view, {args})"),
+            ("boxSizing", '"border-box"'),
+        ]
     return [
         ("position", '"absolute"'),
         ("left", format_number(x)),
@@ -94,7 +154,7 @@ def _button(component: Component) -> str:
     props = component.props
     pairs = [
         *_base_style(component),
-        ("background", js_string(normalize_hex(props.get("background"), "#8a2be2"))),
+        ("background", js_string(normalize_hex(props.get("background"), "#185de0"))),
         ("color", js_string(normalize_hex(props.get("color"), "#ffffff"))),
         ("fontSize", format_number(props.get("fontSize"), 16, minimum=1)),
         ("border", '"none"'),
@@ -105,6 +165,7 @@ def _button(component: Component) -> str:
     return f'''      {{/* Button */}}
       <button
         type="button"
+        {_event(component)}
         key={{{js_string(component.id)}}}
 {_style(pairs)}
       >
@@ -117,13 +178,12 @@ def _text_field(component: Component) -> str:
     props = component.props
     pairs = [
         *_base_style(component),
-        ("background", js_string(normalize_hex(props.get("background"), "#2a003a"))),
-        ("color", js_string(normalize_hex(props.get("color"), "#e0e0e0"))),
-        ("border", f'"1px solid {normalize_hex(props.get("borderColor"), "#6a0dad")}"'),
+        ("background", js_string(normalize_hex(props.get("background"), "#f6f8fb"))),
+        ("color", js_string(normalize_hex(props.get("color"), "#203047"))),
+        ("border", f'"1px solid {normalize_hex(props.get("borderColor"), "#8593a6")}"'),
         ("borderRadius", format_number(props.get("borderRadius"), 6, minimum=0)),
         ("padding", '"0 12px"'),
         ("fontSize", format_number(props.get("fontSize"), 15, minimum=1)),
-        ("outline", '"none"'),
     ]
     placeholder = js_string(props.get("placeholder", "Type here..."))
     accessible_label = js_string(
@@ -134,6 +194,7 @@ def _text_field(component: Component) -> str:
     return f'''      {{/* TextField */}}
       <input
         type="text"
+        {_event(component, submit=True)}
         placeholder={{{placeholder}}}
         aria-label={{{accessible_label}}}
 {_style(pairs)}
@@ -147,7 +208,7 @@ def _label(component: Component) -> str:
         *_base_style(component),
         ("display", '"flex"'),
         ("alignItems", '"center"'),
-        ("color", js_string(normalize_hex(props.get("color"), "#e0e0e0"))),
+        ("color", js_string(normalize_hex(props.get("color"), "#203047"))),
         ("fontSize", format_number(props.get("fontSize"), 16, minimum=1)),
         ("overflow", '"hidden"'),
         ("margin", "0"),
@@ -167,7 +228,7 @@ def _rectangle(component: Component) -> str:
     props = component.props
     pairs = [
         *_base_style(component),
-        ("background", js_string(normalize_hex(props.get("background"), "#8a2be2"))),
+        ("background", js_string(normalize_hex(props.get("background"), "#185de0"))),
         ("borderRadius", format_number(props.get("borderRadius"), 12, minimum=0)),
     ]
     return f'''      {{/* Rectangle */}}
@@ -179,178 +240,70 @@ def _rectangle(component: Component) -> str:
 '''
 
 
-def _switch(component: Component) -> str:
+def _choice(component: Component) -> str:
     props = component.props
-    value = boolean(props.get("value"), True)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    inactive_color = normalize_hex(props.get("inactiveColor"), "#3a3a5c")
-    thumb_color = normalize_hex(props.get("thumbColor"), "#ffffff")
+    switch = component.type == "Switch"
+    radio = component.type == "RadioButton"
+    role = "switch" if switch else "radio" if radio else "checkbox"
+    label = "" if switch else props.get("label", "Radio option" if radio else "Checkbox")
+    name = props.get("accessibilityLabel") or label or "Toggle switch"
+    checked = boolean(props.get("value" if switch else "checked"), True)
+    active = normalize_hex(props.get("activeColor"), "#185de0")
+    inactive = normalize_hex(props.get("inactiveColor"), "#93a2b8")
+    thumb = normalize_hex(props.get("thumbColor"), "#ffffff")
     pairs = [
         *_base_style(component),
-        ("display", '"flex"'),
-        ("alignItems", '"center"'),
-        ("justifyContent", '"flex-end"' if value else '"flex-start"'),
-        ("padding", "4"),
-        ("borderRadius", "999"),
-        ("background", js_string(active_color if value else inactive_color)),
+        ("display", '"flex"'), ("alignItems", '"center"'), ("gap", "8"),
+        ("color", js_string(normalize_hex(props.get("color"), "#203047"))),
+        ("fontSize", format_number(props.get("fontSize"), 15, minimum=1)),
+        ("cursor", '"pointer"'),
     ]
-    accessible_label = js_string(
-        props.get("accessibilityLabel") or props.get("label") or "Toggle switch"
-    )
-    checked_attr = "true" if value else "false"
-    return f'''      {{/* Switch */}}
-      <div
-        role="switch"
-        aria-checked={{{checked_attr}}}
-        aria-label={{{accessible_label}}}
-        key={{{js_string(component.id)}}}
-{_style(pairs)}
-      >
-        <span
-          style={{{{
-            height: "100%",
-            maxWidth: "100%",
-            aspectRatio: "1 / 1",
-            borderRadius: "50%",
-            background: {js_string(thumb_color)},
-            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.35)",
-          }}}}
+    if switch:
+        pairs.extend([("borderRadius", "999"), ("overflow", '"hidden"')])
+        control = f'''<input type="checkbox" role="switch" aria-label={{{js_string(name)}}}
+          defaultChecked={{{str(checked).lower()}}}
+          style={{{{ position: "absolute", opacity: 0, inset: 0, margin: 0, cursor: "pointer" }}}}
         />
-      </div>
-'''
-
-
-def _checkbox(component: Component) -> str:
-    props = component.props
-    label = js_string(props.get("label", "Checkbox"))
-    checked = boolean(props.get("checked"), True)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    font_size = format_number(props.get("fontSize"), 15, minimum=1)
-    pairs = [
-        *_base_style(component),
-        ("display", '"flex"'),
-        ("alignItems", '"center"'),
-        ("gap", "8"),
-        ("color", js_string(color)),
-        ("fontSize", font_size),
-        ("fontFamily", '"inherit"'),
-        ("overflow", '"hidden"'),
-    ]
-    check = "✓" if checked else ""
-    checked_attr = "true" if checked else "false"
-    accessible_label = js_string(
-        props.get("accessibilityLabel") or props.get("label", "Checkbox")
-    )
-    return f'''      {{/* Checkbox */}}
-      <div
-        role="checkbox"
-        aria-checked={{{checked_attr}}}
-        aria-label={{{accessible_label}}}
-        key={{{js_string(component.id)}}}
+        <span style={{{{ background: "{thumb}" }}}} />'''
+        pairs.extend([('"--on"', js_string(active)), ('"--off"', js_string(inactive))])
+    else:
+        control = f'''<input type="{"radio" if radio else "checkbox"}" role="{role}"
+          aria-label={{{js_string(name)}}} defaultChecked={{{str(checked).lower()}}}
+          style={{{{ accentColor: "{active}", margin: 0, width: "1.1em", height: "1.1em" }}}} />
+        <span>{{{js_string(label)}}}</span>'''
+    css_class = 'className="seeui-switch"' if switch else ""
+    return f'''      {{/* {component.type} */}}
+      <label {css_class}
 {_style(pairs)}
       >
-        <span
-          style={{{{
-            width: "1.15em",
-            height: "1.15em",
-            flexShrink: 0,
-            borderRadius: "0.25em",
-            border: "2px solid {active_color if checked else "#6a6a8a"}",
-            background: {js_string(active_color if checked else "transparent")},
-            color: "#ffffff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "0.78em",
-            fontWeight: 700,
-            boxSizing: "border-box",
-          }}}}
-        >
-          {check}
-        </span>
-        <span
-          style={{{{
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-            textOverflow: "ellipsis",
-          }}}}
-        >
-          {{{label}}}
-        </span>
-      </div>
+        {control}
+      </label>
 '''
 
 
 def _slider(component: Component) -> str:
-    _x, _y, _width, height = _geometry(component)
     props = component.props
     low, high, value = range_props(props)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    inactive_color = normalize_hex(props.get("inactiveColor"), "#3a3a5c")
-    percent = (value - low) / (high - low) * 100
-    percent_text = format_decimal(percent, digits=2)
-    track_height = min(max(height * 0.15, 4), 8)
-    thumb_size = min(max(height * 0.5, 10), 22)
+    name = js_string(props.get("accessibilityLabel") or props.get("label") or "Slider")
     pairs = [
         *_base_style(component),
-        ("display", '"flex"'),
-        ("alignItems", '"center"'),
+        ("margin", "0"),
+        ("accentColor", js_string(normalize_hex(props.get("activeColor"), "#185de0"))),
     ]
-    accessible_label = js_string(
-        props.get("accessibilityLabel") or props.get("label") or "Slider"
-    )
     return f'''      {{/* Slider */}}
-      <div
-        role="slider"
-        aria-label={{{accessible_label}}}
-        aria-valuemin={{{format_number(low)}}}
-        aria-valuemax={{{format_number(high)}}}
-        aria-valuenow={{{format_number(value)}}}
-        key={{{js_string(component.id)}}}
+      <input type="range" role="slider" aria-label={{{name}}}
+        min={{{format_number(low)}}} max={{{format_number(high)}}}
+        defaultValue={{{format_number(value)}}}
 {_style(pairs)}
-      >
-        <div
-          style={{{{
-            position: "relative",
-            width: "100%",
-            height: {format_number(track_height)},
-            borderRadius: {format_number(track_height / 2)},
-            background: {js_string(inactive_color)},
-          }}}}
-        >
-          <div
-            style={{{{
-              width: "{percent_text}%",
-              height: "100%",
-              borderRadius: {format_number(track_height / 2)},
-              background: {js_string(active_color)},
-            }}}}
-          />
-          <span
-            style={{{{
-              position: "absolute",
-              top: "50%",
-              left: "{percent_text}%",
-              transform: "translate(-50%, -50%)",
-              width: {format_number(thumb_size)},
-              height: {format_number(thumb_size)},
-              borderRadius: "50%",
-              background: {js_string(active_color)},
-              border: "2px solid #ffffff",
-              boxSizing: "border-box",
-            }}}}
-          />
-        </div>
-      </div>
+      />
 '''
 
 
 def _progress_bar(component: Component) -> str:
     props = component.props
     value = bounded(props.get("value"), 60, 0, 100)
-    color = normalize_hex(props.get("color"), "#8a2be2")
-    track = normalize_hex(props.get("trackColor"), "#2a2a4a")
+    color = normalize_hex(props.get("color"), "#185de0")
+    track = normalize_hex(props.get("trackColor"), "#d9e3f3")
     radius = format_number(props.get("borderRadius"), 6, minimum=0)
     pairs = [
         *_base_style(component),
@@ -396,7 +349,7 @@ def _image(component: Component) -> str:
     )
     pairs = [
         *_base_style(component),
-        ("background", '"#1e1e3a"'),
+        ("background", '"#edf2f8"'),
         ("borderRadius", radius),
         ("overflow", '"hidden"'),
         ("pointerEvents", '"none"'),
@@ -431,9 +384,9 @@ def _card(component: Component) -> str:
     props = component.props
     title = js_string(props.get("title", "Card title"))
     subtitle = js_string(props.get("subtitle", "Supporting text goes here"))
-    background = normalize_hex(props.get("background"), "#1e1e3a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    subtitle_color = normalize_hex(props.get("subtitleColor"), "#9a9ab5")
+    background = normalize_hex(props.get("background"), "#edf2f8")
+    color = normalize_hex(props.get("color"), "#203047")
+    subtitle_color = normalize_hex(props.get("subtitleColor"), "#54647b")
     font_size = number(props.get("fontSize"), 16, minimum=6)
     subtitle_size = max(font_size - 3, 6)
     radius = format_number(props.get("borderRadius"), 16, minimum=0)
@@ -495,7 +448,7 @@ def _floating_action_button(component: Component) -> str:
     _x, _y, width, height = _geometry(component)
     props = component.props
     path = svg_icon_path(props.get("icon", "add"))
-    background = normalize_hex(props.get("background"), "#8a2be2")
+    background = normalize_hex(props.get("background"), "#185de0")
     color = normalize_hex(props.get("color"), "#ffffff")
     radius = format_number(props.get("borderRadius"), 16, minimum=0)
     icon_size = min(max(min(width, height) * 0.5, 12), 48)
@@ -507,15 +460,14 @@ def _floating_action_button(component: Component) -> str:
         ("background", js_string(background)),
         ("color", js_string(color)),
         ("borderRadius", radius),
-        ("pointerEvents", '"none"'),
+        ("border", '"none"'), ("cursor", '"pointer"'),
     ]
     accessible_label = js_string(
         props.get("accessibilityLabel") or props.get("label") or props.get("icon", "add")
     )
     return f'''      {{/* FloatingActionButton */}}
-      <div
-        role="button"
-        tabIndex={{0}}
+      <button type="button"
+        {_event(component)}
         aria-label={{{accessible_label}}}
         key={{{js_string(component.id)}}}
 {_style(pairs)}
@@ -529,14 +481,14 @@ def _floating_action_button(component: Component) -> str:
         >
           <path d={{{js_string(path)}}} />
         </svg>
-      </div>
+      </button>
 '''
 
 
 def _avatar(component: Component) -> str:
     props = component.props
     initials = js_string(props.get("initials", "AB"))
-    background = normalize_hex(props.get("background"), "#8a2be2")
+    background = normalize_hex(props.get("background"), "#185de0")
     color = normalize_hex(props.get("color"), "#ffffff")
     font_size = format_number(props.get("fontSize"), 22, minimum=1)
     pairs = [
@@ -570,7 +522,7 @@ def _avatar(component: Component) -> str:
 def _divider(component: Component) -> str:
     _x, _y, _width, height = _geometry(component)
     props = component.props
-    color = normalize_hex(props.get("color"), "#3a3a5c")
+    color = normalize_hex(props.get("color"), "#93a2b8")
     thickness = min(number(props.get("thickness"), 2, minimum=1), height)
     pairs = [
         *_base_style(component),
@@ -600,7 +552,7 @@ def _divider(component: Component) -> str:
 def _icon(component: Component) -> str:
     props = component.props
     path = svg_icon_path(props.get("icon", "star"))
-    color = normalize_hex(props.get("color"), "#e0e0e0")
+    color = normalize_hex(props.get("color"), "#203047")
     size = format_number(props.get("size"), 36, minimum=1)
     pairs = [
         *_base_style(component),
@@ -638,9 +590,9 @@ def _dropdown(component: Component) -> str:
     props = component.props
     options = normalize_options(props.get("options"))
     selected = normalize_choice(props.get("value"), options)
-    background = normalize_hex(props.get("background"), "#1e1e3a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    border = normalize_hex(props.get("borderColor"), "#3a3a5c")
+    background = normalize_hex(props.get("background"), "#edf2f8")
+    color = normalize_hex(props.get("color"), "#203047")
+    border = normalize_hex(props.get("borderColor"), "#93a2b8")
     font_size = format_number(props.get("fontSize"), 14, minimum=1)
     radius = format_number(props.get("borderRadius"), 8, minimum=0)
     pairs = [
@@ -652,11 +604,6 @@ def _dropdown(component: Component) -> str:
         ("padding", '"0 10px"'),
         ("fontSize", font_size),
         ("fontFamily", '"inherit"'),
-        ("outline", '"none"'),
-        ("appearance", '"none"'),
-        ("WebkitAppearance", '"none"'),
-        ("MozAppearance", '"none"'),
-        ("pointerEvents", '"none"'),
     ]
     options_js = "[" + ", ".join(js_string(option) for option in options) + "]"
     accessible_label = js_string(
@@ -664,10 +611,8 @@ def _dropdown(component: Component) -> str:
     )
     return f'''      {{/* Dropdown */}}
       <select
-        value={{{js_string(selected)}}}
-        onChange={{() => {{}}}}
+        defaultValue={{{js_string(selected)}}}
         aria-label={{{accessible_label}}}
-        tabIndex={{-1}}
 {_style(pairs)}
       >
         {{{options_js}.map((option) => (
@@ -682,8 +627,8 @@ def _dropdown(component: Component) -> str:
 def _app_bar(component: Component) -> str:
     props = component.props
     title = js_string(props.get("title", "App title"))
-    background = normalize_hex(props.get("background"), "#1e1e3a")
-    color = normalize_hex(props.get("color"), "#ffffff")
+    background = normalize_hex(props.get("background"), "#edf2f8")
+    color = normalize_hex(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 20, minimum=1)
     radius = format_number(props.get("borderRadius"), 12, minimum=0)
     pairs = [
@@ -727,19 +672,17 @@ def _text_area(component: Component) -> str:
     )
     pairs = [
         *_base_style(component),
-        ("background", js_string(normalize_hex(props.get("background"), "#2a003a"))),
-        ("color", js_string(normalize_hex(props.get("color"), "#e0e0e0"))),
-        ("border", f'"1px solid {normalize_hex(props.get("borderColor"), "#6a0dad")}"'),
+        ("background", js_string(normalize_hex(props.get("background"), "#f6f8fb"))),
+        ("color", js_string(normalize_hex(props.get("color"), "#203047"))),
+        ("border", f'"1px solid {normalize_hex(props.get("borderColor"), "#8593a6")}"'),
         ("borderRadius", format_number(props.get("borderRadius"), 8, minimum=0)),
         ("padding", '"10px 12px"'),
         ("fontSize", format_number(props.get("fontSize"), 15, minimum=1)),
         ("fontFamily", '"inherit"'),
-        ("outline", '"none"'),
         ("resize", '"none"'),
     ]
     return f'''      {{/* TextArea */}}
       <textarea
-        readOnly
         placeholder={{{placeholder}}}
         aria-label={{{accessible_label}}}
 {_style(pairs)}
@@ -747,122 +690,24 @@ def _text_area(component: Component) -> str:
 '''
 
 
-def _radio_button(component: Component) -> str:
-    props = component.props
-    label = js_string(props.get("label", "Radio option"))
-    checked = boolean(props.get("checked"), True)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    font_size = format_number(props.get("fontSize"), 15, minimum=1)
-    pairs = [
-        *_base_style(component),
-        ("display", '"flex"'),
-        ("alignItems", '"center"'),
-        ("gap", "8"),
-        ("color", js_string(color)),
-        ("fontSize", font_size),
-        ("fontFamily", '"inherit"'),
-        ("overflow", '"hidden"'),
-        ("pointerEvents", '"none"'),
-    ]
-    dot = (
-        f'''
-          <span
-            style={{{{
-              width: "0.52em",
-              height: "0.52em",
-              borderRadius: "50%",
-              background: "{active_color}",
-            }}}}
-          />'''
-        if checked
-        else ""
-    )
-    checked_attr = "true" if checked else "false"
-    accessible_label = js_string(
-        props.get("accessibilityLabel") or props.get("label", "Radio option")
-    )
-    return f'''      {{/* RadioButton */}}
-      <div
-        role="radio"
-        aria-checked={{{checked_attr}}}
-        aria-label={{{accessible_label}}}
-        key={{{js_string(component.id)}}}
-{_style(pairs)}
-      >
-        <span
-          style={{{{
-            width: "1.15em",
-            height: "1.15em",
-            flexShrink: 0,
-            borderRadius: "50%",
-            border: "2px solid {active_color if checked else "#6a6a8a"}",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxSizing: "border-box",
-          }}}}
-        >{dot}
-        </span>
-        <span
-          style={{{{
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-            textOverflow: "ellipsis",
-          }}}}
-        >
-          {{{label}}}
-        </span>
-      </div>
-'''
-
-
 def _search_bar(component: Component) -> str:
     props = component.props
     placeholder = js_string(props.get("placeholder", "Search..."))
-    path = svg_icon_path("search")
     pairs = [
         *_base_style(component),
-        ("display", '"flex"'),
-        ("alignItems", '"center"'),
-        ("gap", "8"),
-        ("background", js_string(normalize_hex(props.get("background"), "#1e1e3a"))),
-        ("color", js_string(normalize_hex(props.get("color"), "#e0e0e0"))),
-        ("border", f'"1px solid {normalize_hex(props.get("borderColor"), "#3a3a5c")}"'),
+        ("background", js_string(normalize_hex(props.get("background"), "#edf2f8"))),
+        ("color", js_string(normalize_hex(props.get("color"), "#203047"))),
+        ("border", f'"1px solid {normalize_hex(props.get("borderColor"), "#93a2b8")}"'),
         ("borderRadius", format_number(props.get("borderRadius"), 999, minimum=0)),
         ("padding", '"0 12px"'),
         ("fontSize", format_number(props.get("fontSize"), 14, minimum=1)),
-        ("fontFamily", '"inherit"'),
-        ("overflow", '"hidden"'),
-        ("pointerEvents", '"none"'),
     ]
     return f'''      {{/* SearchBar */}}
-      <div
-        role="search"
-        aria-label={{{placeholder}}}
-        key={{{js_string(component.id)}}}
+      <div role="search">
+        <input type="search" placeholder={{{placeholder}}} aria-label={{{placeholder}}}
+          {_event(component, submit=True)}
 {_style(pairs)}
-      >
-        <svg
-          width="1.1em"
-          height="1.1em"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-          style={{{{ flexShrink: 0, opacity: 0.75 }}}}
-        >
-          <path d={{{js_string(path)}}} />
-        </svg>
-        <span
-          style={{{{
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-            textOverflow: "ellipsis",
-            opacity: 0.7,
-          }}}}
-        >
-          {{{placeholder}}}
-        </span>
+        />
       </div>
 '''
 
@@ -875,7 +720,7 @@ def _badge(component: Component) -> str:
         ("display", '"flex"'),
         ("alignItems", '"center"'),
         ("justifyContent", '"center"'),
-        ("background", js_string(normalize_hex(props.get("background"), "#8a2be2"))),
+        ("background", js_string(normalize_hex(props.get("background"), "#185de0"))),
         ("color", js_string(normalize_hex(props.get("color"), "#ffffff"))),
         ("fontSize", format_number(props.get("fontSize"), 12, minimum=1)),
         ("fontWeight", "700"),
@@ -898,13 +743,16 @@ def _badge(component: Component) -> str:
 def _link(component: Component) -> str:
     props = component.props
     text = js_string(props.get("text", "Learn more"))
-    href = js_string(props.get("url") or props.get("href") or "#")
+    kind, value = action(component)
+    href = f'href={{{js_string(value)}}}' if kind == "url" else ""
+    tag = "button" if kind == "message" else "a"
+    event = _event(component) if kind == "message" else ""
     underline = boolean(props.get("underline"), True)
     pairs = [
         *_base_style(component),
         ("display", '"flex"'),
         ("alignItems", '"center"'),
-        ("color", js_string(normalize_hex(props.get("color"), "#a855f7"))),
+        ("color", js_string(normalize_hex(props.get("color"), "#145ad6"))),
         ("fontSize", format_number(props.get("fontSize"), 15, minimum=1)),
         ("fontWeight", "600"),
         ("textDecoration", '"underline"' if underline else '"none"'),
@@ -915,21 +763,20 @@ def _link(component: Component) -> str:
         ("textUnderlineOffset", '"3px"'),
     ]
     return f'''      {{/* Link */}}
-      <a
-        href={{{href}}}
+      <{tag} {href} {event}
         key={{{js_string(component.id)}}}
 {_style(pairs)}
       >
         {{{text}}}
-      </a>
+      </{tag}>
 '''
 
 
 def _alert(component: Component) -> str:
     props = component.props
     message = js_string(props.get("message", "This is an alert message."))
-    background = normalize_hex(props.get("background"), "#2a1f4a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
+    background = normalize_hex(props.get("background"), "#e8f0fe")
+    color = normalize_hex(props.get("color"), "#203047")
     accent = normalize_hex(props.get("accentColor"), "#fbbf24")
     pairs = [
         *_base_style(component),
@@ -978,7 +825,7 @@ def _alert(component: Component) -> str:
 def _circle(component: Component) -> str:
     props = component.props
     border_width = number(props.get("borderWidth"), 0, minimum=0)
-    border_color = normalize_hex(props.get("borderColor"), "#a855f7")
+    border_color = normalize_hex(props.get("borderColor"), "#145ad6")
     border = (
         js_string(f"{format_number(border_width)}px solid {border_color}")
         if border_width > 0
@@ -986,7 +833,7 @@ def _circle(component: Component) -> str:
     )
     pairs = [
         *_base_style(component),
-        ("background", js_string(normalize_hex(props.get("background"), "#8a2be2"))),
+        ("background", js_string(normalize_hex(props.get("background"), "#185de0"))),
         ("border", border),
         ("borderRadius", '"50%"'),
         ("pointerEvents", '"none"'),
@@ -1005,8 +852,8 @@ _BUILDERS = {
     "TextField": _text_field,
     "Label": _label,
     "Rectangle": _rectangle,
-    "Switch": _switch,
-    "Checkbox": _checkbox,
+    "Switch": _choice,
+    "Checkbox": _choice,
     "Slider": _slider,
     "ProgressBar": _progress_bar,
     "Image": _image,
@@ -1018,7 +865,7 @@ _BUILDERS = {
     "Dropdown": _dropdown,
     "AppBar": _app_bar,
     "TextArea": _text_area,
-    "RadioButton": _radio_button,
+    "RadioButton": _choice,
     "SearchBar": _search_bar,
     "Badge": _badge,
     "Link": _link,
@@ -1035,11 +882,18 @@ def generate_react(
     width, height = validate_canvas_size(canvas_width, canvas_height)
     token = _canvas.set((width, height))
     try:
+        components = prepare(components, width, height)
         blocks = [_BUILDERS[component.type](component) for component in components]
         body = "\n".join(blocks)
         header = _HEADER.replace("__CANVAS_WIDTH__", format_number(width)).replace(
             "__CANVAS_HEIGHT__", format_number(height)
         )
+        if any("__frame" in c.props for c in components):
+            header = _RESPONSIVE + header.replace(
+                "function App() {", "function App() {\n" + _MEASURE
+            ).replace("<main", "<main ref={screen}").replace(
+                "width: CANVAS_WIDTH", 'width: "100%"'
+            ).replace('overflow: "hidden"', 'overflow: "auto"')
         return {"App.jsx": format_source(header + body + _FOOTER)}
     finally:
         _canvas.reset(token)

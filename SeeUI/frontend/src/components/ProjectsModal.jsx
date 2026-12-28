@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus';
 import { useEffect, useRef, useState } from 'react';
 import {
   createProjectShare,
@@ -27,7 +28,7 @@ function formatUpdated(value) {
   });
 }
 
-export function ProjectsModal({ open, onClose, design, onLoad, onSaved }) {
+export function ProjectsModal({ open, onClose, design, onLoad, onSaved, readOnly }) {
   const [projects, setProjects] = useState([]);
   const [name, setName] = useState('Untitled design');
   const [notice, setNotice] = useState('');
@@ -39,7 +40,7 @@ export function ProjectsModal({ open, onClose, design, onLoad, onSaved }) {
   useEffect(() => {
     if (!open) return undefined;
     let cancelled = false;
-    setProjects(readStoredProjects());
+    setProjects(readOnly ? [] : readStoredProjects());
     setName(design?.name || 'Untitled design');
     setNotice('');
     setError('');
@@ -47,7 +48,7 @@ export function ProjectsModal({ open, onClose, design, onLoad, onSaved }) {
     listProjects()
       .then((serverProjects) => {
         if (cancelled) return;
-        setProjects(mergeStoredProjects(serverProjects));
+        setProjects(readOnly ? serverProjects : mergeStoredProjects(serverProjects));
       })
       .catch(() => {
         // Offline/local mode: browser storage remains the source of truth.
@@ -55,11 +56,12 @@ export function ProjectsModal({ open, onClose, design, onLoad, onSaved }) {
     return () => {
       cancelled = true;
     };
-  }, [design?.name, open]);
+  }, [open, readOnly]);
 
+  useModalFocus(open);
   if (!open) return null;
 
-  const refresh = () => setProjects(readStoredProjects());
+  const refresh = () => setProjects(readOnly ? [] : readStoredProjects());
 
   const handleSave = (event) => {
     event.preventDefault();
@@ -146,21 +148,21 @@ export function ProjectsModal({ open, onClose, design, onLoad, onSaved }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="projects-title"
-      >
+      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="projects-title">
         <header className="modal-header">
           <div>
             <p className="panel-kicker">Design files</p>
             <h2 id="projects-title" className="modal-title">
               Projects
             </h2>
-            <p className="modal-subtitle">
-              Save designs locally and sync them to the project server when available, or export/import them as portable JSON files.
-            </p>
+            {readOnly ? (
+              <p className="modal-subtitle">Choose a project to preview.</p>
+            ) : (
+              <p className="modal-subtitle">
+                Save designs locally and sync them to the project server when available, or
+                export/import them as portable JSON files.
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -178,54 +180,53 @@ export function ProjectsModal({ open, onClose, design, onLoad, onSaved }) {
           </div>
         )}
 
-        <form className="project-save-row" onSubmit={handleSave}>
-          <label className="field project-name-field">
-            <span className="field-label">Save current design</span>
-            <input
-              className="input"
-              aria-label="Project name"
-              value={name}
-              maxLength={120}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Untitled design"
-            />
-          </label>
-          <button type="submit" className="btn btn-primary btn-small" disabled={syncing}>
-            Save project
-          </button>
-        </form>
+        {!readOnly && (
+          <>
+            <form className="project-save-row" onSubmit={handleSave}>
+              <label className="field project-name-field">
+                <span className="field-label">Save current design</span>
+                <input
+                  className="input"
+                  aria-label="Project name"
+                  value={name}
+                  maxLength={120}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Untitled design"
+                />
+              </label>
+              <button type="submit" className="btn btn-primary btn-small" disabled={syncing}>
+                Save project
+              </button>
+            </form>
 
-        <div className="project-transfer-row">
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={() => exportDesignJson({ ...design, name })}
-          >
-            Export JSON
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={handleImportClick}
-          >
-            Import JSON
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="visually-hidden"
-            aria-label="Import design JSON"
-            onChange={handleImportFile}
-          />
-          {notice && <span className="project-notice">{notice}</span>}
-          {shareUrl && (
-            <a className="project-share-link" href={shareUrl} target="_blank" rel="noreferrer">
-              Open share link
-            </a>
-          )}
-        </div>
-
+            <div className="project-transfer-row">
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => exportDesignJson({ ...design, name })}
+              >
+                Export JSON
+              </button>
+              <button type="button" className="btn btn-ghost btn-small" onClick={handleImportClick}>
+                Import JSON
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="visually-hidden"
+                aria-label="Import design JSON"
+                onChange={handleImportFile}
+              />
+              {notice && <span className="project-notice">{notice}</span>}
+              {shareUrl && (
+                <a className="project-share-link" href={shareUrl} target="_blank" rel="noreferrer">
+                  Open share link
+                </a>
+              )}
+            </div>
+          </>
+        )}
         {projects.length ? (
           <div className="project-list">
             {projects.map((project) => (
@@ -246,29 +247,33 @@ export function ProjectsModal({ open, onClose, design, onLoad, onSaved }) {
                   >
                     Load
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-small"
-                    onClick={() => handleShare(project.id)}
-                    aria-label={`Share ${project.name}`}
-                    title="Create a read-only share link"
-                  >
-                    Share
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger btn-small"
-                    onClick={() => handleDelete(project.id)}
-                    aria-label={`Delete ${project.name}`}
-                  >
-                    Delete
-                  </button>
+                  {!readOnly && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        onClick={() => handleShare(project.id)}
+                        aria-label={`Share ${project.name}`}
+                        title="Create a read-only share link"
+                      >
+                        Share
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-small"
+                        onClick={() => handleDelete(project.id)}
+                        aria-label={`Delete ${project.name}`}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="modal-empty">No saved projects yet. Save your first design above.</div>
+          <div className="modal-empty">No saved projects yet.</div>
         )}
       </section>
     </div>

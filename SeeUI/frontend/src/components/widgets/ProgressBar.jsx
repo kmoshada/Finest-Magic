@@ -2,8 +2,8 @@ import React from 'react';
 
 export const ProgressBar = ({
   value = 60,
-  color = '#8a2be2',
-  trackColor = '#2a2a4a',
+  color = '#185de0',
+  trackColor = '#d9e3f3',
   borderRadius = 6,
 }) => {
   const numeric = Number(value);

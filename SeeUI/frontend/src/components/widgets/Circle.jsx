@@ -1,8 +1,8 @@
 import React from 'react';
 
 export const Circle = ({
-  background = '#8a2be2',
-  borderColor = '#a855f7',
+  background = '#185de0',
+  borderColor = '#145ad6',
   borderWidth = 0,
 }) => {
   const width = Number(borderWidth) || 0;

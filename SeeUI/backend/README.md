@@ -18,7 +18,9 @@ served at <http://localhost:8000/mcp> (Streamable HTTP) by the same process.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SEEUI_PUBLIC_URL` | `http://localhost:3000` | Base URL for session `live_url` and project share links |
-| `SEEUI_MCP_TOKEN` | empty (open) | Optional bearer token required on `/mcp` |
+| `SEEUI_OWNER_PASSWORD` | empty | Enable the workspace owner login |
+| `SEEUI_VIEWER_PASSWORD` | empty | Enable the read-only viewer login |
+| `SEEUI_MCP_TOKEN` | empty | Separate bearer credential for MCP |
 | `SEEUI_DATA_DIR` | `backend/.data` | JSON session + SQLite project storage; `off` disables persistence |
 | `SEEUI_MCP_ALLOWED_HOSTS` | empty | Comma-separated allowed `Host` values on `/mcp` |
 | `SEEUI_MCP_ALLOWED_ORIGINS` | empty | Comma-separated allowed `Origin` values on `/mcp` |
@@ -26,8 +28,11 @@ served at <http://localhost:8000/mcp> (Streamable HTTP) by the same process.
 Legacy `UI_MAKER_*` environment variable names are still accepted as fallbacks.
 
 When allowed hosts/origins are set, MCP DNS-rebinding protection is enabled.
-The REST API, WebSocket, and browser editor are unauthenticated; deploy behind
-a trusted network or authenticating reverse proxy. Run a single worker.
+Use one worker. Setting a workspace password enables HTTP Basic authentication
+for the editor, API and WebSocket. Use the single-origin deployment with HTTPS
+and set the exact browser origin in `SEEUI_PUBLIC_URL`. Without a token, MCP
+is disabled on protected installations and open in local mode. See the
+[deployment guide](../../README.md#shared-installations) for details.
 
 ## Live sessions and MCP
 
@@ -86,7 +91,7 @@ uv run ruff check .
       "y": 32,
       "width": 140,
       "height": 48,
-      "props": { "label": "Click me", "background": "#8a2be2" }
+      "props": { "label": "Click me", "background": "#185de0" }
     }
   ]
 }
@@ -107,13 +112,12 @@ Supported targets and output files:
 
 - `kivy` → `main.py` (Kivy / KivyMD)
 - `react` → `App.jsx` (React component with inline styles)
-- `flutter` → `main.dart` (Flutter stateless widget)
+- `flutter` → `main.dart` (Flutter with local state)
 - `flet` → `main.py` (Flet 1.x app)
 
-Supported component types:
-`Button`, `TextField`, `Label`, `Rectangle`, `Switch`, `Checkbox`, `Slider`,
-`ProgressBar`, `Image`, `Card`, `FloatingActionButton`, `Avatar`, `Divider`,
-`Icon`, `Dropdown`.
+Use `GET /api/widgets` to discover the 23 supported types, their defaults and
+fields. The [layout and action guide](../../README.md#responsive-layouts-and-actions)
+covers horizontal constraints, group stacks and supported interaction properties.
 
 Generator inputs are sanitized: invalid colors fall back to defaults, numeric
 values are bounded, dropdown options are normalized/deduplicated, and text is

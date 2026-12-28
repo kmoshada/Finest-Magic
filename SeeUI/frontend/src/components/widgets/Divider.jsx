@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const Divider = ({ color = '#3a3a5c', thickness = 2 }) => {
+export const Divider = ({ color = '#93a2b8', thickness = 2 }) => {
   const numeric = Number(thickness);
   const lineWidth = Number.isFinite(numeric) ? Math.max(numeric, 1) : 2;
 

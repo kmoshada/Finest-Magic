@@ -2,12 +2,14 @@ services:
   seeui:
     build: .
     ports:
-      - "8000:8000"
+      - "${SEEUI_BIND_ADDRESS:-127.0.0.1}:8000:8000"
     environment:
       # Base URL opened for live design sessions (single-port self-hosted default)
       SEEUI_PUBLIC_URL: ${SEEUI_PUBLIC_URL:-${UI_MAKER_PUBLIC_URL:-http://localhost:8000}}
       SEEUI_AUTO_OPEN: ${SEEUI_AUTO_OPEN:-${UI_MAKER_AUTO_OPEN:-0}}
       SEEUI_DATA_DIR: /data
+      SEEUI_OWNER_PASSWORD: ${SEEUI_OWNER_PASSWORD:-}
+      SEEUI_VIEWER_PASSWORD: ${SEEUI_VIEWER_PASSWORD:-}
       SEEUI_STATIC_DIR: /app/static
       # Security: set a strong bearer token before exposing /mcp beyond localhost!
       # Clients must send `Authorization: Bearer <token>`.

@@ -1,8 +1,8 @@
 import { TARGETS } from '../lib/constants';
+import { Glyph } from './Glyph';
 
 export function Toolbar({
   target,
-  onTargetChange,
   onGenerate,
   onUndo,
   onRedo,
@@ -15,103 +15,116 @@ export function Toolbar({
   onOpenProjects,
   isPreview,
   onTogglePreview,
+  name,
+  readOnly,
 }) {
   const targetMeta = TARGETS.find((item) => item.id === target) ?? TARGETS[0];
-
   return (
     <header className="toolbar">
-      <div className="brand">
-        <div className="brand-mark" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div>
-          <h1>SeeUI</h1>
-          <p>Visual builder → code</p>
-        </div>
-      </div>
-
-      <div className="target-picker" role="group" aria-label="Code generation target">
-        <span className="target-label">Target</span>
-        {TARGETS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`target-pill${item.id === target ? ' is-active' : ''}`}
-            onClick={() => onTargetChange(item.id)}
-            title={item.description}
-            aria-pressed={item.id === target}
-          >
-            <span className="target-dot" style={{ background: item.color }} />
-            {item.label}
-            <span className="target-lang">{item.language}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="toolbar-actions">
-        <div className="toolbar-tools">
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={onOpenTemplates}
-            title="Start from a template"
-          >
-            Templates
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={onOpenProjects}
-            title="Save, load, import or export designs"
-          >
-            Projects
-          </button>
-          <button
-            type="button"
-            className={`btn btn-ghost btn-small${isPreview ? ' is-active' : ''}`}
-            onClick={onTogglePreview}
-            title={isPreview ? 'Return to the editor' : 'Preview the design without editor chrome'}
-            aria-pressed={isPreview}
-          >
-            {isPreview ? 'Exit preview' : 'Preview'}
-          </button>
-        </div>
-        <div className="history-group">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onUndo}
-            disabled={!canUndo}
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
-          >
-            ↶
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onRedo}
-            disabled={!canRedo}
-            title="Redo (Ctrl+Shift+Z)"
-            aria-label="Redo"
-          >
-            ↷
-          </button>
-        </div>
-        {componentCount > 0 && (
-          <button type="button" className="btn btn-ghost" onClick={onClear} title="Remove all widgets">
-            Clear
-          </button>
-        )}
-        <button type="button" className="btn btn-primary" onClick={onGenerate} disabled={isGenerating}>
-          {isGenerating ? 'Generating…' : `Generate ${targetMeta.label}`}
-          <span className="btn-arrow" aria-hidden="true">
-            →
-          </span>
-        </button>
-      </div>
+      <h1 className="brand">
+        <img src="/mark.svg" width="31" height="31" alt="" />
+        SeeUI
+      </h1>
+      <button
+        className="document-name"
+        type="button"
+        onClick={onOpenProjects}
+        title="Open projects"
+        disabled={!onOpenProjects}
+      >
+        <span>{name}</span>
+        {onOpenProjects && <Glyph name="down" size={14} />}
+      </button>
+      {readOnly ? (
+        <span className="type-badge">View only</span>
+      ) : (
+        <>
+          {!isPreview && (
+            <div className="history-group">
+              <button
+                className="icon-btn"
+                type="button"
+                onClick={onUndo}
+                disabled={!canUndo}
+                title="Undo (Ctrl+Z)"
+                aria-label="Undo"
+              >
+                <Glyph name="undo" size={18} />
+              </button>
+              <button
+                className="icon-btn"
+                type="button"
+                onClick={onRedo}
+                disabled={!canRedo}
+                title="Redo (Ctrl+Shift+Z)"
+                aria-label="Redo"
+              >
+                <Glyph name="redo" size={18} />
+              </button>
+              {componentCount > 0 && (
+                <button
+                  className="icon-btn"
+                  type="button"
+                  onClick={onClear}
+                  title="Clear canvas"
+                  aria-label="Clear"
+                >
+                  <Glyph name="trash" />
+                </button>
+              )}
+            </div>
+          )}
+          <div className="toolbar-actions">
+            {!isPreview && (
+              <>
+                <button
+                  type="button"
+                  className="btn plain"
+                  onClick={onOpenProjects}
+                  aria-label="Projects"
+                  title="Projects"
+                >
+                  <Glyph name="folder" size={18} />
+                  <span>Projects</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn plain"
+                  onClick={onOpenTemplates}
+                  aria-label="Templates"
+                  title="Templates"
+                >
+                  <Glyph name="templates" size={17} />
+                  <span>Templates</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={onTogglePreview}
+              aria-pressed={isPreview}
+              aria-label={isPreview ? 'Exit preview' : 'Preview'}
+              title={isPreview ? 'Exit preview' : 'Preview'}
+            >
+              <Glyph name={isPreview ? 'close' : 'play'} />
+              <span>{isPreview ? 'Exit preview' : 'Preview'}</span>
+            </button>
+            {!isPreview && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={onGenerate}
+                aria-label={'Generate ' + targetMeta.label}
+                disabled={isGenerating}
+              >
+                <Glyph name="code" size={18} />
+                {isGenerating ? 'Generating…' : 'Generate code'}
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </header>
   );
 }

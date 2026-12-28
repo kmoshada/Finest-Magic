@@ -26,7 +26,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 120,
                 80,
                 80,
-                {"background": "#8a2be2", "borderRadius": 24},
+                {"background": "#185de0", "borderRadius": 24},
             ),
             (
                 "login-title",
@@ -35,7 +35,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 230,
                 230,
                 40,
-                {"text": "Welcome back", "color": "#ffffff", "fontSize": 28},
+                {"text": "Welcome back", "color": "#18212e", "fontSize": 28},
             ),
             (
                 "login-subtitle",
@@ -44,7 +44,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 276,
                 200,
                 24,
-                {"text": "Sign in to continue", "color": "#9a9ab5", "fontSize": 14},
+                {"text": "Sign in to continue", "color": "#54647b", "fontSize": 14},
             ),
             (
                 "login-email",
@@ -55,9 +55,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 52,
                 {
                     "placeholder": "Email address",
-                    "background": "#1e1e3a",
-                    "color": "#e0e0e0",
-                    "borderColor": "#3a3a5c",
+                    "background": "#edf2f8",
+                    "color": "#203047",
+                    "borderColor": "#93a2b8",
                     "fontSize": 15,
                     "borderRadius": 10,
                 },
@@ -71,9 +71,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 52,
                 {
                     "placeholder": "Password",
-                    "background": "#1e1e3a",
-                    "color": "#e0e0e0",
-                    "borderColor": "#3a3a5c",
+                    "background": "#edf2f8",
+                    "color": "#203047",
+                    "borderColor": "#93a2b8",
                     "fontSize": 15,
                     "borderRadius": 10,
                 },
@@ -88,8 +88,8 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "label": "Remember me",
                     "checked": True,
-                    "activeColor": "#8a2be2",
-                    "color": "#e0e0e0",
+                    "activeColor": "#185de0",
+                    "color": "#203047",
                     "fontSize": 14,
                 },
             ),
@@ -102,7 +102,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 52,
                 {
                     "label": "Sign in",
-                    "background": "#8a2be2",
+                    "action": "message",
+                    "message": "Preview only. Connect an account service to sign in.",
+                    "background": "#185de0",
                     "color": "#ffffff",
                     "fontSize": 17,
                     "borderRadius": 10,
@@ -115,7 +117,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 598,
                 150,
                 24,
-                {"text": "Forgot password?", "color": "#a855f7", "fontSize": 13},
+                {"text": "Forgot password?", "color": "#145ad6", "fontSize": 13},
             ),
             (
                 "login-divider",
@@ -124,7 +126,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 648,
                 326,
                 24,
-                {"color": "#303050", "thickness": 1},
+                {"color": "#d4dce8", "thickness": 1},
             ),
             (
                 "login-signup",
@@ -135,7 +137,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 24,
                 {
                     "text": "Don't have an account? Sign up",
-                    "color": "#9a9ab5",
+                    "color": "#54647b",
                     "fontSize": 13,
                 },
             ),
@@ -159,7 +161,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 0,
                 240,
                 900,
-                {"background": "#12122a", "borderRadius": 0},
+                {"background": "#f3f5f8", "borderRadius": 0},
             ),
             (
                 "dash-brand",
@@ -168,7 +170,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 30,
                 180,
                 36,
-                {"text": "SeeUI", "color": "#ffffff", "fontSize": 24},
+                {"text": "SeeUI", "color": "#18212e", "fontSize": 24},
             ),
             (
                 "dash-nav-dashboard",
@@ -177,7 +179,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 112,
                 180,
                 28,
-                {"text": "Dashboard", "color": "#a855f7", "fontSize": 16},
+                {"text": "Dashboard", "color": "#145ad6", "fontSize": 16},
             ),
             (
                 "dash-nav-orders",
@@ -186,7 +188,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 154,
                 180,
                 28,
-                {"text": "Orders", "color": "#9a9ab5", "fontSize": 16},
+                {"text": "Orders", "color": "#54647b", "fontSize": 16},
             ),
             (
                 "dash-nav-customers",
@@ -195,7 +197,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 196,
                 180,
                 28,
-                {"text": "Customers", "color": "#9a9ab5", "fontSize": 16},
+                {"text": "Customers", "color": "#54647b", "fontSize": 16},
             ),
             (
                 "dash-nav-settings",
@@ -204,7 +206,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 238,
                 180,
                 28,
-                {"text": "Settings", "color": "#9a9ab5", "fontSize": 16},
+                {"text": "Settings", "color": "#54647b", "fontSize": 16},
             ),
             (
                 "dash-heading",
@@ -213,7 +215,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 30,
                 420,
                 38,
-                {"text": "Analytics overview", "color": "#ffffff", "fontSize": 26},
+                {"text": "Analytics overview", "color": "#18212e", "fontSize": 26},
             ),
             (
                 "dash-subheading",
@@ -222,7 +224,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 72,
                 300,
                 22,
-                {"text": "Last 30 days", "color": "#9a9ab5", "fontSize": 13},
+                {"text": "Last 30 days", "color": "#54647b", "fontSize": 13},
             ),
             (
                 "dash-kpi-revenue",
@@ -234,9 +236,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "title": "$48.2k",
                     "subtitle": "Revenue · +12% vs last month",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
-                    "subtitleColor": "#9a9ab5",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
+                    "subtitleColor": "#54647b",
                     "fontSize": 22,
                     "borderRadius": 16,
                     "elevation": 2,
@@ -252,9 +254,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "title": "1,284",
                     "subtitle": "Orders · +8% vs last month",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
-                    "subtitleColor": "#9a9ab5",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
+                    "subtitleColor": "#54647b",
                     "fontSize": 22,
                     "borderRadius": 16,
                     "elevation": 2,
@@ -270,9 +272,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "title": "3.6%",
                     "subtitle": "Conversion · -0.4% vs last month",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
-                    "subtitleColor": "#9a9ab5",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
+                    "subtitleColor": "#54647b",
                     "fontSize": 22,
                     "borderRadius": 16,
                     "elevation": 2,
@@ -285,7 +287,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 280,
                 704,
                 340,
-                {"background": "#1e1e3a", "borderRadius": 16},
+                {"background": "#edf2f8", "borderRadius": 16},
             ),
             (
                 "dash-chart-title",
@@ -294,7 +296,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 300,
                 260,
                 26,
-                {"text": "Revenue by day", "color": "#e0e0e0", "fontSize": 16},
+                {"text": "Revenue by day", "color": "#203047", "fontSize": 16},
             ),
             (
                 "dash-bar-1",
@@ -303,7 +305,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 510,
                 40,
                 80,
-                {"background": "#7c3aed", "borderRadius": 6},
+                {"background": "#144ab0", "borderRadius": 6},
             ),
             (
                 "dash-bar-2",
@@ -312,7 +314,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 460,
                 40,
                 130,
-                {"background": "#7c3aed", "borderRadius": 6},
+                {"background": "#144ab0", "borderRadius": 6},
             ),
             (
                 "dash-bar-3",
@@ -321,7 +323,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 480,
                 40,
                 110,
-                {"background": "#7c3aed", "borderRadius": 6},
+                {"background": "#144ab0", "borderRadius": 6},
             ),
             (
                 "dash-bar-4",
@@ -330,7 +332,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 410,
                 40,
                 180,
-                {"background": "#8a2be2", "borderRadius": 6},
+                {"background": "#185de0", "borderRadius": 6},
             ),
             (
                 "dash-bar-5",
@@ -339,7 +341,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 440,
                 40,
                 150,
-                {"background": "#8a2be2", "borderRadius": 6},
+                {"background": "#185de0", "borderRadius": 6},
             ),
             (
                 "dash-bar-6",
@@ -348,7 +350,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 370,
                 40,
                 220,
-                {"background": "#a855f7", "borderRadius": 6},
+                {"background": "#145ad6", "borderRadius": 6},
             ),
             (
                 "dash-bar-7",
@@ -357,7 +359,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 400,
                 40,
                 190,
-                {"background": "#a855f7", "borderRadius": 6},
+                {"background": "#145ad6", "borderRadius": 6},
             ),
             (
                 "dash-bar-8",
@@ -366,7 +368,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 340,
                 40,
                 250,
-                {"background": "#22d3ee", "borderRadius": 6},
+                {"background": "#0588ad", "borderRadius": 6},
             ),
             (
                 "dash-bar-9",
@@ -375,7 +377,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 380,
                 40,
                 210,
-                {"background": "#22d3ee", "borderRadius": 6},
+                {"background": "#0588ad", "borderRadius": 6},
             ),
             (
                 "dash-orders-card",
@@ -387,9 +389,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "title": "Recent orders",
                     "subtitle": "1284 orders this month across all channels",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
-                    "subtitleColor": "#9a9ab5",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
+                    "subtitleColor": "#54647b",
                     "fontSize": 18,
                     "borderRadius": 16,
                     "elevation": 2,
@@ -405,9 +407,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "title": "Team activity",
                     "subtitle": "3 designers · 12 screens exported this week",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
-                    "subtitleColor": "#9a9ab5",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
+                    "subtitleColor": "#54647b",
                     "fontSize": 18,
                     "borderRadius": 16,
                     "elevation": 2,
@@ -423,9 +425,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "title": "Top channel",
                     "subtitle": "Web 62% · App 26% · Store 12%",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
-                    "subtitleColor": "#9a9ab5",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
+                    "subtitleColor": "#54647b",
                     "fontSize": 18,
                     "borderRadius": 16,
                     "elevation": 2,
@@ -438,7 +440,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 802,
                 56,
                 56,
-                {"icon": "add", "background": "#8a2be2", "color": "#ffffff", "borderRadius": 16},
+                {"icon": "add", "background": "#185de0", "color": "#ffffff", "borderRadius": 16},
             ),
         ],
     },
@@ -460,7 +462,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 0,
                 390,
                 180,
-                {"background": "#8a2be2", "borderRadius": 0},
+                {"background": "#185de0", "borderRadius": 0},
             ),
             (
                 "profile-avatar",
@@ -471,8 +473,8 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 80,
                 {
                     "initials": "KM",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
                     "fontSize": 28,
                 },
             ),
@@ -483,7 +485,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 228,
                 200,
                 30,
-                {"text": "Kai Morgan", "color": "#ffffff", "fontSize": 22},
+                {"text": "Kai Morgan", "color": "#18212e", "fontSize": 22},
             ),
             (
                 "profile-role",
@@ -492,7 +494,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 262,
                 150,
                 22,
-                {"text": "Product Designer", "color": "#9a9ab5", "fontSize": 13},
+                {"text": "Product Designer", "color": "#54647b", "fontSize": 13},
             ),
             (
                 "profile-stats",
@@ -504,9 +506,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "title": "128 Projects",
                     "subtitle": "24 updated this month",
-                    "background": "#1e1e3a",
-                    "color": "#ffffff",
-                    "subtitleColor": "#9a9ab5",
+                    "background": "#edf2f8",
+                    "color": "#18212e",
+                    "subtitleColor": "#54647b",
                     "fontSize": 18,
                     "borderRadius": 16,
                     "elevation": 2,
@@ -519,7 +521,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 430,
                 220,
                 30,
-                {"text": "Notifications", "color": "#e0e0e0", "fontSize": 15},
+                {"text": "Notifications", "color": "#203047", "fontSize": 15},
             ),
             (
                 "profile-notifications-switch",
@@ -530,9 +532,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 32,
                 {
                     "value": True,
-                    "activeColor": "#8a2be2",
-                    "inactiveColor": "#3a3a5c",
-                    "thumbColor": "#ffffff",
+                    "activeColor": "#185de0",
+                    "inactiveColor": "#93a2b8",
+                    "thumbColor": "#18212e",
                 },
             ),
             (
@@ -542,7 +544,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 486,
                 220,
                 30,
-                {"text": "Dark mode", "color": "#e0e0e0", "fontSize": 15},
+                {"text": "Dark mode", "color": "#203047", "fontSize": 15},
             ),
             (
                 "profile-dark-switch",
@@ -553,9 +555,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 32,
                 {
                     "value": True,
-                    "activeColor": "#22d3ee",
-                    "inactiveColor": "#3a3a5c",
-                    "thumbColor": "#ffffff",
+                    "activeColor": "#0588ad",
+                    "inactiveColor": "#93a2b8",
+                    "thumbColor": "#18212e",
                 },
             ),
             (
@@ -565,7 +567,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 542,
                 220,
                 30,
-                {"text": "Auto-save drafts", "color": "#e0e0e0", "fontSize": 15},
+                {"text": "Auto-save drafts", "color": "#203047", "fontSize": 15},
             ),
             (
                 "profile-autosave-switch",
@@ -576,9 +578,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 32,
                 {
                     "value": False,
-                    "activeColor": "#8a2be2",
-                    "inactiveColor": "#3a3a5c",
-                    "thumbColor": "#ffffff",
+                    "activeColor": "#185de0",
+                    "inactiveColor": "#93a2b8",
+                    "thumbColor": "#18212e",
                 },
             ),
             (
@@ -588,7 +590,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 592,
                 342,
                 24,
-                {"color": "#303050", "thickness": 1},
+                {"color": "#d4dce8", "thickness": 1},
             ),
             (
                 "profile-name-field",
@@ -599,9 +601,9 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 50,
                 {
                     "placeholder": "Display name",
-                    "background": "#1e1e3a",
-                    "color": "#e0e0e0",
-                    "borderColor": "#3a3a5c",
+                    "background": "#edf2f8",
+                    "color": "#203047",
+                    "borderColor": "#93a2b8",
                     "fontSize": 15,
                     "borderRadius": 10,
                 },
@@ -616,8 +618,8 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 {
                     "label": "Email updates",
                     "checked": True,
-                    "activeColor": "#8a2be2",
-                    "color": "#e0e0e0",
+                    "activeColor": "#185de0",
+                    "color": "#203047",
                     "fontSize": 14,
                 },
             ),
@@ -630,7 +632,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 48,
                 {
                     "label": "Save changes",
-                    "background": "#8a2be2",
+                    "background": "#185de0",
                     "color": "#ffffff",
                     "fontSize": 16,
                     "borderRadius": 10,
@@ -645,8 +647,8 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 34,
                 {
                     "label": "Sign out",
-                    "background": "#2a003a",
-                    "color": "#fca5a5",
+                    "background": "#f6f8fb",
+                    "color": "#b82731",
                     "fontSize": 13,
                     "borderRadius": 10,
                 },

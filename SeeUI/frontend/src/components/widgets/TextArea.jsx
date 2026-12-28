@@ -2,9 +2,9 @@ import React from 'react';
 
 export const TextArea = ({
   placeholder = 'Write a message...',
-  background = '#2a003a',
-  color = '#e0e0e0',
-  borderColor = '#6a0dad',
+  background = '#f6f8fb',
+  color = '#203047',
+  borderColor = '#8593a6',
   fontSize = 15,
   borderRadius = 8,
 }) => {

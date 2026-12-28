@@ -4,24 +4,15 @@ import {
   CANVAS_PRESETS,
   DEFAULT_CANVAS_HEIGHT,
   DEFAULT_CANVAS_WIDTH,
-  MAX_CANVAS_SIZE,
   MAX_ZOOM,
-  MIN_CANVAS_SIZE,
   MIN_ZOOM,
   SNAP_GRID,
-  clampCanvasDimension,
 } from '../lib/constants';
-import { WidgetRenderer } from './WidgetRenderer';
+import { Glyph } from './Glyph';
+import { PreviewWidget } from './PreviewWidget';
+import { layoutAt } from '../lib/layout';
 import { clamp, formatDisplayNumber } from '../lib/utils';
 import { CanvasItem } from './CanvasItem';
-
-function parseDimension(raw, fallback) {
-  const trimmed = String(raw ?? '').trim();
-  if (!trimmed) return fallback;
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed)) return fallback;
-  return clampCanvasDimension(parsed, fallback);
-}
 
 function clampZoom(value) {
   if (!Number.isFinite(value)) return 1;
@@ -29,12 +20,7 @@ function clampZoom(value) {
 }
 
 function intersects(a, b) {
-  return (
-    a.x < b.x + b.width &&
-    a.x + a.width > b.x &&
-    a.y < b.y + b.height &&
-    a.y + a.height > b.y
-  );
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
 export function Canvas({
@@ -46,10 +32,11 @@ export function Canvas({
   onResize,
   canvasWidth = DEFAULT_CANVAS_WIDTH,
   canvasHeight = DEFAULT_CANVAS_HEIGHT,
-  onCanvasSizeChange,
+  onTemplates,
+  onShowLibrary,
+  onShowInspector,
   preview = false,
   snapToGrid = true,
-  onSnapToGridChange,
   zoom = 1,
   onZoomChange,
 }) {
@@ -59,45 +46,39 @@ export function Canvas({
   const isEmpty = components.length === 0;
   const activeSelection = selectedIds ?? (selectedId ? [selectedId] : []);
   const primaryId = activeSelection[activeSelection.length - 1] ?? null;
-  const [widthDraft, setWidthDraft] = useState(formatDisplayNumber(canvasWidth));
-  const [heightDraft, setHeightDraft] = useState(formatDisplayNumber(canvasHeight));
   const [marquee, setMarquee] = useState(null);
-
-  useEffect(() => {
-    setWidthDraft(formatDisplayNumber(canvasWidth));
-    setHeightDraft(formatDisplayNumber(canvasHeight));
-  }, [canvasWidth, canvasHeight]);
-
-  useEffect(() => {
-    return () => {
-      if (marqueeCleanupRef.current) marqueeCleanupRef.current();
-    };
-  }, []);
-
-  const applySize = (widthValue, heightValue) => {
-    const nextWidth = parseDimension(widthValue, canvasWidth);
-    const nextHeight = parseDimension(heightValue, canvasHeight);
-    setWidthDraft(formatDisplayNumber(nextWidth));
-    setHeightDraft(formatDisplayNumber(nextHeight));
-    if (nextWidth !== canvasWidth || nextHeight !== canvasHeight) {
-      onCanvasSizeChange(nextWidth, nextHeight);
-    }
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    applySize(widthDraft, heightDraft);
-  };
-
-  const handlePreset = (event) => {
-    const preset = CANVAS_PRESETS.find((item) => item.id === event.target.value);
-    if (!preset) return;
-    applySize(preset.width, preset.height);
-  };
-
+  const [preset, setPreset] = useState('');
+  const device = CANVAS_PRESETS.find((p) => p.id === preset);
+  const width = preview && device ? device.width : canvasWidth;
+  const layout = preview ? layoutAt(components, canvasWidth, width) : [];
+  const height = preview
+    ? Math.max(device?.height || canvasHeight, ...layout.map((c) => c.y + c.height))
+    : canvasHeight;
+  const [fit, setFit] = useState(true);
   const safeZoom = clampZoom(zoom);
 
+  useEffect(() => () => marqueeCleanupRef.current?.(), []);
+
+  useEffect(() => {
+    const node = workspaceRef.current;
+    if (!fit || !node || typeof ResizeObserver === 'undefined') return;
+    const resize = () => {
+      if (!node.clientWidth || !node.clientHeight) return;
+      const scale = Math.min(
+        (node.clientWidth - 64) / width,
+        (node.clientHeight - 128) / height,
+        1
+      );
+      onZoomChange(clampZoom(Math.floor(scale * 100) / 100));
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(node);
+    resize();
+    return () => observer.disconnect();
+  }, [width, height, fit, preview, onZoomChange]);
+
   const changeZoom = (next) => {
+    setFit(false);
     onZoomChange?.(clampZoom(next));
   };
 
@@ -105,29 +86,34 @@ export function Canvas({
     changeZoom(safeZoom + step);
   };
 
-  const handleFitToScreen = () => {
-    const node = workspaceRef.current;
-    if (!node || !node.clientWidth || !node.clientHeight) {
-      changeZoom(1);
-      return;
-    }
-    const availableWidth = Math.max(node.clientWidth - 96, 60);
-    const availableHeight = Math.max(node.clientHeight - 150, 60);
-    changeZoom(
-      Math.min(availableWidth / canvasWidth, availableHeight / canvasHeight, 1.5)
-    );
-  };
-
   useEffect(() => {
     const node = workspaceRef.current;
     if (!node) return undefined;
+    const handleKeys = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || !['=', '+', '-', '0'].includes(event.key)) return;
+      if (
+        document.querySelector('[role="dialog"]') ||
+        event.target.matches?.('input, textarea, select')
+      )
+        return;
+      event.preventDefault();
+      setFit(false);
+      onZoomChange?.(
+        event.key === '0' ? 1 : clampZoom(safeZoom + (event.key === '-' ? -0.1 : 0.1))
+      );
+    };
     const handleWheel = (event) => {
       if (!(event.ctrlKey || event.metaKey)) return;
       event.preventDefault();
+      setFit(false);
       onZoomChange?.(clampZoom(safeZoom + (event.deltaY < 0 ? 0.1 : -0.1)));
     };
     node.addEventListener('wheel', handleWheel, { passive: false });
-    return () => node.removeEventListener('wheel', handleWheel);
+    window.addEventListener('keydown', handleKeys);
+    return () => {
+      node.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('keydown', handleKeys);
+    };
   }, [onZoomChange, safeZoom]);
 
   const handleStagePointerDown = (event) => {
@@ -156,10 +142,7 @@ export function Canvas({
     const handleMove = (moveEvent) => {
       const currentX = clamp((moveEvent.clientX - rect.left) / scaleX, 0, canvasWidth);
       const currentY = clamp((moveEvent.clientY - rect.top) / scaleY, 0, canvasHeight);
-      if (
-        Math.abs(currentX - state.startX) > 2 ||
-        Math.abs(currentY - state.startY) > 2
-      ) {
+      if (Math.abs(currentX - state.startX) > 2 || Math.abs(currentY - state.startY) > 2) {
         state.moved = true;
       }
       state.currentX = currentX;
@@ -207,164 +190,64 @@ export function Canvas({
   };
 
   return (
-    <main
-      ref={workspaceRef}
-      className={`workspace${preview ? ' is-preview' : ''}`}
-    >
-      <div className="canvas-column">
-        {!preview && (
-        <form className="canvas-size-bar" onSubmit={handleSubmit} noValidate>
-          <span className="canvas-size-kicker">Canvas size</span>
-          <label className="canvas-size-field">
-            <span>W</span>
-            <input
-              className="input canvas-size-input"
-              type="number"
-              aria-label="Canvas width"
-              min={MIN_CANVAS_SIZE}
-              max={MAX_CANVAS_SIZE}
-              step="1"
-              value={widthDraft}
-              onChange={(event) => setWidthDraft(event.target.value)}
-            />
-          </label>
-          <span className="canvas-size-times" aria-hidden="true">
-            ×
-          </span>
-          <label className="canvas-size-field">
-            <span>H</span>
-            <input
-              className="input canvas-size-input"
-              type="number"
-              aria-label="Canvas height"
-              min={MIN_CANVAS_SIZE}
-              max={MAX_CANVAS_SIZE}
-              step="1"
-              value={heightDraft}
-              onChange={(event) => setHeightDraft(event.target.value)}
-            />
-          </label>
-          <button type="submit" className="btn btn-ghost btn-small">
-            Apply
-          </button>
-          <select
-            className="input select-input canvas-preset-select"
-            aria-label="Canvas presets"
-            value=""
-            onChange={handlePreset}
+    <main className="workspace">
+      {!preview && (
+        <>
+          <button
+            className="mobile-panel library"
+            aria-label="Open widgets"
+            onClick={onShowLibrary}
           >
-            <option value="">Presets…</option>
-            {CANVAS_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.label} ({preset.width} × {preset.height})
-              </option>
-            ))}
-          </select>
-          <label className="canvas-snap-toggle" title={`Snap moves and resizes to ${SNAP_GRID}px grid`}>
-            <input
-              type="checkbox"
-              className="checkbox-input"
-              aria-label="Snap to grid"
-              checked={snapToGrid}
-              onChange={(event) => onSnapToGridChange?.(event.target.checked)}
-            />
-            <span>Snap {SNAP_GRID}px</span>
-          </label>
-        </form>
-        )}
-
+            <Glyph name="widgets" />
+          </button>
+          <button
+            className="mobile-panel inspector"
+            aria-label="Open properties"
+            onClick={onShowInspector}
+          >
+            <Glyph name="settings" />
+          </button>
+        </>
+      )}
+      <div className="scroll-area" ref={workspaceRef}>
         <div className="canvas-frame">
           <div className="canvas-frame-bar">
-            <span className="canvas-device-dot" />
-            <span className="canvas-frame-title">Design Canvas</span>
-            <span className="canvas-dimensions">
-              {formatDisplayNumber(canvasWidth)} × {formatDisplayNumber(canvasHeight)}
+            <span>
+              <Glyph name={width < 600 ? 'phone' : 'frame'} size={14} />
+              {CANVAS_PRESETS.find((p) => p.width === width && p.height === height)?.label ||
+                'Custom'}
             </span>
-            <div className="zoom-controls" role="group" aria-label="Canvas zoom">
-              <button
-                type="button"
-                className="zoom-btn"
-                aria-label="Zoom out"
-                title="Zoom out (Ctrl+-)"
-                onClick={() => handleZoomBy(-0.1)}
-                disabled={safeZoom <= MIN_ZOOM}
-              >
-                −
-              </button>
-              <button
-                type="button"
-                className="zoom-value"
-                title="Reset zoom to 100% (Ctrl+0)"
-                aria-label="Reset zoom"
-                onClick={() => changeZoom(1)}
-              >
-                {Math.round(safeZoom * 100)}%
-              </button>
-              <button
-                type="button"
-                className="zoom-btn"
-                aria-label="Zoom in"
-                title="Zoom in (Ctrl+=)"
-                onClick={() => handleZoomBy(0.1)}
-                disabled={safeZoom >= MAX_ZOOM}
-              >
-                +
-              </button>
-              <button
-                type="button"
-                className="zoom-btn zoom-fit"
-                aria-label="Fit to screen"
-                title="Fit canvas to screen"
-                onClick={handleFitToScreen}
-              >
-                Fit
-              </button>
-            </div>
+            <span>
+              {formatDisplayNumber(width)} × {formatDisplayNumber(height)}
+            </span>
           </div>
           <div
             className="canvas-zoom-shell"
             style={{
-              width: Math.max(1, Math.round(canvasWidth * safeZoom)),
-              height: Math.max(1, Math.round(canvasHeight * safeZoom)),
+              width: Math.max(1, Math.round(width * safeZoom)),
+              height: Math.max(1, Math.round(height * safeZoom)),
             }}
           >
             <div
               ref={setNodeRef}
               className={`canvas-stage${isOver && !preview ? ' is-drop-target' : ''}${isEmpty ? ' is-empty' : ''}${snapToGrid && !preview ? ' is-grid' : ''}${preview ? ' is-preview' : ''}`}
               style={{
-                width: canvasWidth,
-                height: canvasHeight,
+                width,
+                height,
                 transform: `scale(${safeZoom})`,
               }}
               onPointerDown={handleStagePointerDown}
             >
-              {isEmpty && (
-                <div className="canvas-empty">
-                  <span className="canvas-empty-badge">Empty canvas</span>
-                  <p>Drag a widget from the toolbox and drop it anywhere on the canvas.</p>
-                  <span className="canvas-empty-hint">
-                    Tip: press + on a widget tile to add it.
-                  </span>
-                </div>
-              )}
               {preview
-                ? components
-                    .filter((component) => !component.props?.__hidden)
-                    .map((component) => (
-                      <div
-                        key={component.id}
-                        className="canvas-preview-item"
-                        aria-hidden="true"
-                        style={{
-                          left: component.x,
-                          top: component.y,
-                          width: component.width,
-                          height: component.height,
-                        }}
-                      >
-                        <WidgetRenderer type={component.type} props={component.props} />
-                      </div>
-                    ))
+                ? layout.map((item) => (
+                    <div
+                      key={item.id}
+                      className="canvas-preview-item"
+                      style={{ left: item.x, top: item.y, width: item.width, height: item.height }}
+                    >
+                      <PreviewWidget item={item} />
+                    </div>
+                  ))
                 : components
                     .filter((component) => !component.props?.__hidden)
                     .map((component) => (
@@ -394,7 +277,110 @@ export function Canvas({
                 />
               )}
             </div>
+            {isEmpty && !preview && (
+              <div className="canvas-empty">
+                <svg
+                  width="112"
+                  height="86"
+                  viewBox="0 0 112 86"
+                  aria-hidden="true"
+                  fill="none"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                >
+                  <g stroke="#92b5f7" transform="rotate(-12 47 40)">
+                    <rect
+                      x="18"
+                      y="14"
+                      width="60"
+                      height="48"
+                      rx="6"
+                      fill="#eff5ff"
+                      strokeDasharray="4 4"
+                    />
+                    <path d="M29 27h16m-16 7h32" strokeLinecap="round" />
+                  </g>
+                  <g stroke="#2563eb">
+                    <rect x="33" y="25" width="54" height="40" rx="3" fill="white" />
+                    <path d="m40 57 10-12 7 7 10-14 13 19Z" fill="#c9ddff" />
+                    <circle cx="49" cy="36" r="3.5" fill="#c9ddff" />
+                    <path d="M30 22h6v6h-6zm54 0h6v6h-6zM30 62h6v6h-6z" fill="white" />
+                  </g>
+                  <path
+                    d="m73 50 26 11-10 4 6 10-6 3-6-10-7 8Z"
+                    fill="#1760e8"
+                    stroke="white"
+                    strokeWidth="3"
+                  />
+                </svg>
+                <strong>Empty canvas</strong>
+                <p>Drag a widget here to get started</p>
+                <button className="btn btn-ghost" type="button" onClick={onTemplates}>
+                  <Glyph name="templates" /> Browse templates
+                </button>
+              </div>
+            )}
           </div>
+        </div>
+      </div>
+      <div className="workspace-tools">
+        {preview && (
+          <select
+            className="input"
+            aria-label="Preview size"
+            value={preset}
+            onChange={(event) => {
+              setPreset(event.target.value);
+              setFit(true);
+            }}
+          >
+            <option value="">Design size</option>
+            {CANVAS_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        )}
+        <div className="zoom-controls" role="group" aria-label="Canvas zoom">
+          <button
+            type="button"
+            className="zoom-btn"
+            aria-label="Zoom out"
+            title="Zoom out (Ctrl+-)"
+            onClick={() => handleZoomBy(-0.1)}
+            disabled={safeZoom <= MIN_ZOOM}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className="zoom-value"
+            title="Reset zoom to 100% (Ctrl+0)"
+            aria-label="Reset zoom"
+            onClick={() => changeZoom(1)}
+          >
+            {Math.round(safeZoom * 100)}%
+          </button>
+          <button
+            type="button"
+            className="zoom-btn"
+            aria-label="Zoom in"
+            title="Zoom in (Ctrl+=)"
+            onClick={() => handleZoomBy(0.1)}
+            disabled={safeZoom >= MAX_ZOOM}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="zoom-btn zoom-fit"
+            aria-label="Fit to screen"
+            title="Fit canvas to screen"
+            onClick={() => setFit(true)}
+          >
+            <Glyph name="frame" />
+          </button>
         </div>
       </div>
     </main>

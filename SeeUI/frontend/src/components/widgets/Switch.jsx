@@ -2,8 +2,8 @@ import React from 'react';
 
 export const Switch = ({
   value = true,
-  activeColor = '#8a2be2',
-  inactiveColor = '#3a3a5c',
+  activeColor = '#185de0',
+  inactiveColor = '#93a2b8',
   thumbColor = '#ffffff',
 }) => {
   return (

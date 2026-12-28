@@ -17,9 +17,9 @@ function normalizeOptions(options) {
 export const Dropdown = ({
   options = ['Option 1', 'Option 2', 'Option 3'],
   value = 'Option 1',
-  background = '#1e1e3a',
-  color = '#e0e0e0',
-  borderColor = '#3a3a5c',
+  background = '#edf2f8',
+  color = '#203047',
+  borderColor = '#93a2b8',
   borderRadius = 8,
   fontSize = 14,
 }) => {

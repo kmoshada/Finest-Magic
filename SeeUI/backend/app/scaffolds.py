@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import re
@@ -59,7 +60,7 @@ def build_project_files(
     if target == "kivy":
         return {
             "main.py": generated["main.py"],
-            "requirements.txt": "kivy>=2.3.0\nkivymd>=1.2.0\n",
+            "requirements.txt": "kivy>=2.3.0,<3\nkivymd==1.2.0\n",
             "README.md": (
                 f"# {project_name}\n\n"
                 "Generated with SeeUI for Kivy (Python 3 + KivyMD).\n\n"
@@ -125,7 +126,7 @@ def build_project_files(
                 "  <head>\n"
                 '    <meta charset="UTF-8" />\n'
                 '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'
-                f"    <title>{project_name}</title>\n"
+                f"    <title>{html.escape(project_name)}</title>\n"
                 "  </head>\n"
                 "  <body>\n"
                 '    <div id="root"></div>\n'
@@ -151,7 +152,7 @@ def build_project_files(
                 "  min-height: 100%;\n"
                 "}\n\n"
                 "body {\n"
-                "  background: #0b0b18;\n"
+                "  background: #ffffff;\n"
                 "}\n"
             ),
             "vite.config.js": (
@@ -183,10 +184,11 @@ def build_project_files(
             "publish_to: 'none'\n"
             "version: 1.0.0+1\n\n"
             "environment:\n"
-            "  sdk: '>=3.0.0 <4.0.0'\n\n"
+            "  sdk: '>=3.9.0 <4.0.0'\n  flutter: '>=3.35.0'\n\n"
             "dependencies:\n"
             "  flutter:\n"
-            "    sdk: flutter\n\n"
+            "    sdk: flutter\n"
+            "  url_launcher: ^6.3.0\n\n"
             "flutter:\n"
             "  uses-material-design: true\n"
         ),
@@ -197,6 +199,7 @@ def build_project_files(
             "Generated with SeeUI for Flutter.\n\n"
             "## Run\n\n"
             "```bash\n"
+            "flutter create --platforms=web .\n"
             "flutter pub get\n"
             "flutter run\n"
             "```\n\n"

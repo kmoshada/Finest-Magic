@@ -335,6 +335,9 @@ def test_kivy_generator_supports_all_widgets():
         "FixedIcon(",
         "Spinner(",
         "show_off=False",
+        "fill_color_normal=",
+        "fill_color_focus=",
+        "kivymd==1.2.0",
         "multiline=True",
         "# AppBar",
         "# RadioButton",
@@ -507,8 +510,8 @@ def test_dropdown_normalizes_options_and_selection():
         props={"options": "One, Two, One, , Three", "value": "Missing"},
     )
     assert "Missing" not in generate_react([component])["App.jsx"]
-    assert 'value={"One"}' in generate_react([component])["App.jsx"]
-    assert "value: 'One'" in generate_flutter([component])["main.dart"]
+    assert 'defaultValue={"One"}' in generate_react([component])["App.jsx"]
+    assert "values[0] ?? 'One'" in generate_flutter([component])["main.dart"]
     assert 'value="One"' in generate_flet([component])["main.py"]
     assert 'text="One"' in generate_kivy([component])["main.py"]
 

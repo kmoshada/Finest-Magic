@@ -4,14 +4,16 @@ A web-based visual UI builder. Drag widgets onto a configurable canvas, edit
 their content, style, and layout, then export the same design as source code
 for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**.
 
-![stack](https://img.shields.io/badge/stack-FastAPI%20%2B%20React%20%2B%20uv-8a2be2)
+![stack](https://img.shields.io/badge/stack-FastAPI%20%2B%20React%20%2B%20uv-185de0)
+
+[Run with Docker](#quick-start-docker) · [Example designs](examples/) · [Contributing](CONTRIBUTING.md)
 
 ## Features
 
 - **Visual editor** — freeform canvas with drag-and-drop from the toolbox,
   drag-to-move, corner resize handles, and selection.
 - **Any canvas size** — set custom width and height from 100 to 10000 px using
-  the canvas size bar (with mobile, tablet, desktop, and widescreen presets);
+  the Properties panel (with mobile, tablet, desktop, and widescreen presets);
   widgets are clamped to the new bounds and generated code matches the size.
 - **23 widgets** — Button, TextField, TextArea, Label, Rectangle, Circle,
   Switch, Checkbox, RadioButton, Slider, ProgressBar, Image, Card,
@@ -31,11 +33,11 @@ for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**
   widgets. Copy/paste, duplicate, delete, and arrow nudging work across the
   whole selection; layers can be locked or hidden.
 - **Undo / redo** with coalesced edits and a 60-step history.
-- **Four code targets** — switch targets in the toolbar and generate code from
+- **Four code targets** — switch export targets in Properties and generate code from
   the same design:
   - **Kivy** → `main.py` (Python 3 + KivyMD)
   - **React** → `App.jsx` (React function component with inline styles)
-  - **Flutter** → `main.dart` (Flutter stateless widget using a `Stack`)
+  - **Flutter** → `main.dart` (Flutter screen with local state)
   - **Flet** → `main.py` (Python + Flet 1.x)
 - **MCP live design sessions** — self-hosted MCP server (Streamable HTTP at
   `/mcp`) so AI agents can create and edit the design live in the same browser
@@ -48,7 +50,7 @@ for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**
   Profile & settings) from the Templates modal and edit them for any target.
 - **Persistent projects & portable JSON** — save and load designs in browser
   storage and sync them to the backend's SQLite project store when available.
-  Projects keep version snapshots with restore, and public share links open a
+  Projects keep version snapshots with restore, and share links open a
   read-only view with `?project=<share-id>`. JSON export/import remains
   compatible with generated `seeui.design.json` archive files.
 - **Preview & grid snapping** — toggle a chrome-free preview of the canvas, and
@@ -62,17 +64,22 @@ for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**
 - **Vite + TypeScript frontend** — Vite dev/build with incremental TypeScript
   (`allowJs`), Vitest unit tests, and Playwright end-to-end tests.
 - **uv-powered backend** — `pyproject.toml` + `uv.lock`, Python 3.12.
-- **Docker Compose** — backend on `:8000`, nginx-served frontend on `:3000`,
-  and a persisted `seeui-data` volume for live sessions and projects.
+- **Docker Compose** — one service serves the editor, API and MCP on port 8000.
+  The `seeui-data` volume keeps sessions and projects.
+- **Responsive layouts** — horizontal constraints on individual widgets and row,
+  column or adaptive stacks on groups. Try device sizes in Preview.
+- **Actions** — open a URL or show a message on click or submit.
+- **Workspace access** — optional owner and viewer passwords cover the editor,
+  projects, sessions, REST API and WebSocket connections.
 
 ## Architecture
 
 ```text
 seeUI/
-├── docker-compose.yml
 ├── LICENSE
 ├── README.md
 └── SeeUI/
+    ├── Dockerfile + docker-compose.yml
     ├── backend/                  # FastAPI + uv + MCP server
     │   ├── pyproject.toml
     │   ├── uv.lock
@@ -134,7 +141,7 @@ seeUI/
      "y": 32,
      "width": 140,
      "height": 48,
-     "props": { "label": "Click me", "background": "#8a2be2" }
+     "props": { "label": "Click me", "background": "#185de0" }
    }
    ```
 
@@ -152,57 +159,89 @@ cd "SeeUI"
 docker compose up --build
 ```
 
-- Frontend: <http://localhost:3000>
-- Backend API docs: <http://localhost:8000/docs>
-- Self-hosted MCP endpoint: <http://localhost:8000/mcp> (Streamable HTTP)
-- Session JSON files are persisted in the `seeui-data` Docker volume
-  mounted at `/data` inside the backend container.
+Open [the editor](http://localhost:8000) or [API docs](http://localhost:8000/docs).
+The MCP endpoint is `http://localhost:8000/mcp`. The Compose service is named
+`seeui`. Port 3000 is used by the separate Vite development server.
 
-For a shared deployment, set environment variables when starting Compose:
+### Shared installations
 
-```bash
-SEEUI_PUBLIC_URL=http://localhost:3000 \
-SEEUI_MCP_TOKEN=change-me \
-docker compose up --build
+Copy [SeeUI/.env.example](SeeUI/.env.example) to `SeeUI/.env`, set the values
+below, then run `docker compose up -d --build` from `SeeUI/`.
+
+- Compose binds to `127.0.0.1` by default. Keep this for a reverse proxy on
+  the same host. Set `SEEUI_BIND_ADDRESS` explicitly if you need a different
+  interface. Existing installations that relied on LAN access need this setting.
+- Serve the entire site through HTTPS with WebSocket upgrades and the
+  Authorization header forwarded. Set `SEEUI_PUBLIC_URL` to the exact browser
+  origin, including scheme and any nonstandard port. Use the same origin for
+  the editor and API when workspace login is enabled.
+- Set `SEEUI_OWNER_PASSWORD` and optionally `SEEUI_VIEWER_PASSWORD` to separate
+  strong passwords. Sign in through the browser prompt as `owner` or `viewer`.
+  Assigning either password enables HTTP Basic authentication. An empty
+  password disables that account. Leaving both blank enables local mode
+  with unrestricted workspace access.
+- The owner can edit all projects and sessions, generate code and approve
+  reviews. Viewers can read all projects and live sessions, including available
+  approved files. A share URL opens a snapshot and still requires login when
+  authentication is enabled. Use separate installations for unrelated teams.
+- `/health` and `/api/health` remain public. MCP uses its own bearer token.
+  With workspace login enabled, an empty `SEEUI_MCP_TOKEN` disables MCP.
+  In local mode an empty token leaves MCP open. Keep the token private since
+  an agent with it can modify sessions.
+
+### Backup, upgrade and restore
+
+Run these commands from `SeeUI/` before an upgrade. Stop edits, then copy
+the entire data directory to a new backup folder outside the repository.
+
+```sh
+backup_dir="$(mktemp -d "$HOME/seeui-backup.XXXXXXXX")"
+docker compose stop seeui
+docker compose cp seeui:/data/. "$backup_dir/"
+docker compose start seeui
+ls -la "$backup_dir"
 ```
 
-The token is sent as `Authorization: Bearer change-me` to `/mcp` only. The
-browser editor, REST API, and WebSocket are not authenticated — keep them on
-localhost or behind your own reverse-proxy/auth layer.
+Verify that the backup contains `projects.sqlite3` and the expected session
+files under `sessions/`. Store the backup securely off the host with a
+separate copy of the environment settings. Browser-only drafts need a JSON
+export from **Projects** before you move to another browser.
 
-### Run only the MCP server (Docker)
+To upgrade, update the checkout to your chosen release. Keep the same Compose
+project name and volume, review changes in `.env.example`, and run the following.
 
-If you only need the MCP server (without the frontend UI), you can run just the
-`backend` service:
-
-**Option A: Docker Compose (recommended)**
-
-```bash
-cd "SeeUI"
-docker compose up --build backend
+```sh
+docker compose up -d --build
+docker compose ps
+curl -fsS http://localhost:8000/health
 ```
 
-Run in the background with `-d`, and optionally set a bearer token:
+Verify a saved design and live session. To restore, use the matching release
+and environment settings in a fresh deployment with an empty volume. Set
+`backup_dir` to the backup folder, then run these commands.
 
-```bash
-cd "SeeUI"
-SEEUI_MCP_TOKEN=change-me docker compose up -d --build backend
+```sh
+docker compose build
+docker compose create seeui
+docker compose cp "$backup_dir/." seeui:/data/
+docker compose start seeui
+curl -fsS http://localhost:8000/health
 ```
 
-**Option B: Standalone Docker (without Compose)**
+Keep the original volume until you have verified the restored projects.
+`docker compose down -v` deletes the volume.
 
-```bash
-cd "SeeUI/backend"
-docker build -t seeui-mcp .
-docker run -d --name seeui-mcp \
-  -p 8000:8000 \
-  -v seeui-data:/data \
-  -e SEEUI_DATA_DIR=/data \
-  -e SEEUI_MCP_TOKEN=change-me \
-  seeui-mcp
+### Backend-only Docker image
+
+To serve the API and MCP without the bundled editor, build from `SeeUI/backend/`.
+The following local example reads the same environment file if you created it.
+
+```sh
+docker build -t seeui-backend .
+docker run -d --name seeui-backend --env-file ../.env -p 127.0.0.1:8000:8000 -v seeui-backend-data:/data seeui-backend
 ```
 
-*(Omit `-e SEEUI_MCP_TOKEN=change-me` if you do not want bearer-token auth.)*
+Omit `--env-file ../.env` if you have no environment file.
 
 **Connect your MCP client:**
 
@@ -294,7 +333,7 @@ npm install
 npm run dev
 ```
 
-The app calls the backend at `http://localhost:8000` by default. Override with
+Open [the Vite editor](http://localhost:3000). The app calls the backend at `http://localhost:8000` by default. Override with
 `VITE_API_URL` if needed (legacy `REACT_APP_API_URL` is still accepted):
 
 ```bash
@@ -313,29 +352,53 @@ npm run test:e2e
 ## Using the editor
 
 1. **Add a widget** — drag a tile from the Widgets panel onto the canvas, or
-   press `+` on a tile to add it near the center.
+   click a tile or focus it and press Enter to add it near the center.
 2. **Select / move / resize** — click a widget to select it; drag it to move;
    drag the corner handle to resize.
 3. **Edit properties** — the right panel edits widget-specific content and
    style, plus X/Y/width/height. Use the Arrange buttons for z-order,
    duplicate, and delete.
 4. **Resize the canvas** — enter any width/height from 100 to 10000 px in the
-   canvas size bar and click **Apply**, or choose a preset (mobile portrait,
+   Properties panel and click **Apply size**, or choose a preset (mobile portrait,
    mobile landscape, tablet, desktop, widescreen). Widgets outside the new
    bounds are clamped automatically.
-5. **Pick a target** — Kivy, React, Flutter, or Flet in the toolbar.
+5. **Pick a target** — Kivy, React, Flutter, or Flet under **Properties → Export target**.
 6. **Or start from a template** — click **Templates**, choose a screen, and the
    canvas is replaced with editable widgets sized for that template.
 7. **Save or transfer work** — click **Projects** to save designs locally and
    sync them to the project server, load them later, create a share link, or
    export/import portable design JSON.
-8. **Generate** — click **Generate \<target>**; the Code tab opens with the file
+8. **Generate** — click **Generate code**; the Code tab opens with the file
    tabs, Copy, and Download. **Project .zip** downloads a runnable project
    scaffold with the generated code and design JSON. Changing the design or
    canvas size afterwards marks the code as stale with a **Regenerate** button.
-9. **Preview / snap** — use **Preview** to hide the editor chrome and inspect the
-   canvas, and the **Snap 8px** toggle to snap drag/drop and resize operations
-   to the grid.
+9. **Preview** lets you type, toggle controls and try actions. The size
+   selector tests a different viewport without changing the design. Exit
+   Preview to resume editing. **Snap to grid** controls 8 px snapping.
+
+### Responsive layouts and actions
+
+The editor stores a reference canvas. Existing widgets keep their free
+positions by default. In **Responsive layout**, pin a widget to the right edge,
+move with the center, or stretch between the original left and right margins.
+Preview and all four exporters apply the rules at the available width.
+
+Select multiple widgets and choose **Group selection**. In **Stack layout**,
+choose a row with equal widths, a full-width column or **Row to column**.
+Set the gap and breakpoint. Stacks use the group’s top and left offsets and
+equal side margins. They arrange members in document order, overriding
+individual horizontal settings. Other groups keep their own positions.
+Adjust the reference design in edit mode and check the result in Preview.
+
+Use **Interaction** on buttons, floating buttons and links to choose a click
+action. Text fields and search bars support the same actions on Enter.
+Choose **Show message** or **Open URL** with an HTTP or HTTPS address.
+The [example designs](CONTRIBUTING.md#try-a-design) show both.
+
+For JSON or MCP edits, use `props.horizontal` (`fixed`, `right`, `center`,
+`stretch`) or give stack members the same `__groupId`, `stack` (`row`, `column`,
+`auto`), `gap` and `breakpoint`. Use `action` (`none`, `message`, `url`) and
+the corresponding `message` or `url` property.
 
 ### Live MCP sessions (self-hosted)
 
@@ -366,10 +429,11 @@ Live workflow:
 
 1. The agent calls `open_ui_session` (optionally with `name`, `target`,
    `canvas_width`, `canvas_height`, and initial `widgets`) and gets back a
-   `live_url` such as `http://localhost:3000/?session=<id>`. If a live session
+   `live_url` such as `http://localhost:8000/?session=<id>`. If a live session
    is already active, `open_ui_session()` reuses it and returns the same
-   `session_id`/`live_url`; pass `new_session: true` only for a brand-new
-   design. The backend opens the link in the local browser when a display is
+   `id` and `live_url`. Pass that `id` as `session_id` in later calls.
+   Use `new_session: true` for a separate design.
+   The backend opens the link in the local browser when a display is
    available (`SEEUI_AUTO_OPEN=0` disables this), and an already-open SeeUI tab
    auto-attaches to the active session; the agent can also call
    `wait_for_viewer` to wait until the browser is connected. The canvas
@@ -418,9 +482,10 @@ A full example prompt for an agent:
 > with me, wait for me to review and approve it, then write the approved file
 > into my project.
 
-For follow-up requests the agent should call `open_ui_session()` again (no
-arguments) so the same live session and browser tab stay in use. A complete
-agent playbook lives in [`SKILL.md`](SKILL.md).
+For follow-ups, pass the known `session_id` to `open_ui_session` to reopen
+the same canvas even if someone else has changed the active session.
+The [agent playbook](SKILL.md) includes a responsive form with submit and
+click actions.
 
 #### Install the agent skill
 
@@ -457,7 +522,7 @@ in OpenCode, or ask it to use the `seeui-live-design` skill). The skill only
 provides workflow instructions; the SeeUI MCP server must also be connected as
 shown above.
 
-Frontend live mode is URL-driven: `http://localhost:3000/?session=<id>` shows a
+Frontend live mode is URL-driven: `http://localhost:8000/?session=<id>` shows a
 live bar with connection state, viewers, agent activity, session status,
 revision, and **Copy link**, plus the review banner. A standalone editor tab
 auto-attaches to the active MCP session; without `?session=...` and no active
@@ -467,9 +532,12 @@ session it remains the standalone builder.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SEEUI_PUBLIC_URL` | `http://localhost:3000` | Frontend base URL used to build live and share links |
-| `SEEUI_AUTO_OPEN` | `1` | Open the live URL in the local browser when a display is available (set `0` to disable) |
-| `SEEUI_MCP_TOKEN` | empty (no auth) | Optional bearer token required on `/mcp` |
+| `SEEUI_BIND_ADDRESS` | `127.0.0.1` | Host interface for the Compose port |
+| `SEEUI_OWNER_PASSWORD` | empty | Workspace owner login |
+| `SEEUI_VIEWER_PASSWORD` | empty | Read-only workspace login |
+| `SEEUI_PUBLIC_URL` | Docker `http://localhost:8000`, development `http://localhost:3000` | Frontend base URL used to build live and share links |
+| `SEEUI_AUTO_OPEN` | Docker `0`, development `1` | Open the live URL in the local browser when a display is available (set `0` to disable) |
+| `SEEUI_MCP_TOKEN` | empty | Separate bearer token for MCP, required with workspace login |
 | `SEEUI_DATA_DIR` | `SeeUI/backend/.data` (Docker: `/data`) | Session JSON + SQLite project storage directory; set `off` to disable persistence |
 | `SEEUI_MCP_ALLOWED_HOSTS` | empty (DNS rebinding check off) | Comma-separated `Host` headers allowed on `/mcp`, e.g. `localhost:8000,ui.example.com` |
 | `SEEUI_MCP_ALLOWED_ORIGINS` | empty | Comma-separated `Origin` headers allowed on `/mcp`, e.g. `https://ui.example.com` |
@@ -481,10 +549,7 @@ Notes:
 - Run a single backend worker. Live sessions use in-memory locks plus
   in-process WebSocket broadcast and JSON files; multi-replica setups would
   need a shared store/pubsub.
-- For a public deployment, terminate TLS and add authentication in front of the
-  frontend/REST/WebSocket, set `SEEUI_PUBLIC_URL` and `VITE_API_URL` to your
-  public URLs, and set `SEEUI_MCP_TOKEN` (plus allowed hosts/origins if you
-  want MCP DNS-rebinding protection).
+- Follow the [shared installation guide](#shared-installations) for HTTPS and login.
 - Session JSON is saved under `SEEUI_DATA_DIR/sessions/` on every mutation
   and reloaded on backend restart; projects, version snapshots, and share links
   are stored in `SEEUI_DATA_DIR/projects.sqlite3`.
@@ -555,7 +620,7 @@ Request body:
       "y": 32,
       "width": 64,
       "height": 36,
-      "props": { "value": true, "activeColor": "#8a2be2" }
+      "props": { "value": true, "activeColor": "#185de0" }
     }
   ]
 }
@@ -622,7 +687,7 @@ offline fallback and JSON export/import remains available.
   `MDTextField`, `MDLabel` helpers, `MDSwitch`, `MDCheckbox`, `MDSlider`,
   `MDProgressBar`, `FitImage`, `MDCard`, `MDFloatingActionButton`, `MDIcon`,
   `Spinner`, and a custom `Rectangle` widget. Run with
-  `pip install kivy kivymd` then `python main.py`. Canvas X/Y is top-left
+  `pip install "kivy>=2.3.0,<3" kivymd==1.2.0` then `python main.py`. Canvas X/Y is top-left
   based; the generator converts Y to Kivy's bottom-left origin and sets
   `Window.size` to the design canvas width and height.
 - **React** (`App.jsx`) — a self-contained React component using inline styles,
@@ -630,10 +695,10 @@ offline fallback and JSON export/import remains available.
   and ARIA roles/labels/values for accessible controls, with absolute
   positioning inside a container sized to the design canvas. Paste it into a
   React project as `src/App.jsx`.
-- **Flutter** (`main.dart`) — a self-contained `MaterialApp` with a `Stack` of
+- **Flutter** (`main.dart`) — a `MaterialApp` with a `Stack` of
   `Positioned` widgets (`ElevatedButton`, `TextField`, `Switch`, `Checkbox`,
   `Slider`, `LinearProgressIndicator`, `Image.network`, `Card`, `Center`,
-  `Icon`, `DropdownButton`, and more). Run with `flutter run`.
+  `Icon`, `DropdownButton`, and more). Use Flutter 3.35+ and add `url_launcher` for URL actions. The ZIP includes that dependency.
 - **Flet** (`main.py`) — a Python Flet 1.x app with an `ft.Stack` sized to the
   design canvas containing positioned `ft.Button`, `ft.TextField`, `ft.Switch`,
   `ft.Checkbox`, `ft.Slider`, `ft.ProgressBar`, `ft.Image`, `ft.Card`,
@@ -648,12 +713,11 @@ text is escaped for each target language.
 
 ## Current limitations / roadmap
 
-- Generated output targets a single screen with absolute positioning; there are
-  no layout managers (flex/grid/constraints) or multi-screen/page navigation yet.
-- Previews are non-interactive (widgets cannot be typed into or toggled on the
-  canvas); exported interactive controls use placeholder no-op handlers.
+- Each design exports one screen. URL actions support external navigation.
+  In-app routing, nested stacks and application data bindings are outside the
+  current design format. Preview control values reset on exit.
 - Browser projects remain in `localStorage` when the backend is unavailable;
-  server sync picks up when it reconnects.
+  save again when connected to persist them on the server.
 - The starter template and widget catalogue is intentionally small compared with
   larger commercial builders (no chart/table/map plugins).
 - Code handoff is MCP-driven: `get_approved_code` returns approved files and
@@ -661,11 +725,8 @@ text is escaped for each target language.
   tool.
 - Live sessions support one backend worker (JSON files + in-process
   WebSocket broadcast); multi-replica coordination is not implemented.
-- The browser editor, REST API, and WebSocket have no built-in auth; only
-  `/mcp` supports an optional bearer token. Put public deployments behind a
-  trusted network or authenticating reverse proxy.
-- Project shares are read-only snapshots served by the backend; there is no
-  collaborator permissions model yet.
+- Owner and viewer access applies to the whole installation. Share links
+  open read-only snapshots. Per-project permissions are unavailable.
 - Icon choices come from the shared 14-icon canonical set.
 
 ## License
