@@ -12,10 +12,10 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
         "id": "login",
         "name": "Login screen",
         "description": (
-            "A mobile sign-in form with logo mark, email and password fields, "
+            "A responsive sign-in form with logo mark, email and password fields, "
             "remember-me checkbox, submit button, and helper links."
         ),
-        "category": "mobile",
+        "category": "responsive",
         "canvas_width": 390,
         "canvas_height": 844,
         "widgets": [
@@ -448,10 +448,10 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
         "id": "profile",
         "name": "Profile & settings",
         "description": (
-            "A mobile profile screen with cover banner, avatar, stat card, settings "
+            "A responsive profile screen with cover banner, avatar, stat card, settings "
             "switches, a display-name field, and save/sign-out actions."
         ),
-        "category": "mobile",
+        "category": "responsive",
         "canvas_width": 390,
         "canvas_height": 844,
         "widgets": [
@@ -485,7 +485,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 228,
                 200,
                 30,
-                {"text": "Kai Morgan", "color": "#18212e", "fontSize": 22},
+                {"text": "K.M. Oshanda", "color": "#18212e", "fontSize": 22},
             ),
             (
                 "profile-role",
@@ -666,6 +666,14 @@ def _build_template(template_id: str) -> dict[str, Any]:
     height = float(definition["canvas_height"])
     components: list[Component] = []
     for widget_id, widget_type, x, y, w, h, props in definition["widgets"]:
+        props = _responsive_props(
+            template_id,
+            widget_id,
+            props,
+            x=x,
+            width=w,
+            canvas_width=width,
+        )
         components.append(
             build_component(
                 widget_type,
@@ -689,6 +697,56 @@ def _build_template(template_id: str) -> dict[str, Any]:
         "component_count": len(components),
         "components": components,
     }
+
+
+def _responsive_props(
+    template_id: str,
+    widget_id: str,
+    props: dict[str, Any],
+    *,
+    x: float,
+    width: float,
+    canvas_width: float,
+) -> dict[str, Any]:
+    """Add layout constraints while preserving the template's reference frame.
+
+    Templates keep their original canvas size for predictable exports. These
+    constraints let Preview and every generator adapt the same design at
+    mobile, tablet and desktop widths.
+    """
+    result = dict(props)
+    margin = 24 if template_id != "dashboard" else 280
+    if x == 0 or (
+        template_id != "dashboard" and width >= canvas_width * 0.75
+    ) or width >= canvas_width - margin * 2:
+        result.setdefault("horizontal", "stretch")
+    elif x + width >= canvas_width - margin:
+        result.setdefault("horizontal", "right")
+    elif abs((x + width / 2) - canvas_width / 2) <= canvas_width * 0.08:
+        result.setdefault("horizontal", "center")
+
+    if template_id == "dashboard":
+        stack_groups = {
+            "dash-kpi-revenue": ("dash-kpis", "auto", 16, 700),
+            "dash-kpi-orders": ("dash-kpis", "auto", 16, 700),
+            "dash-kpi-conversion": ("dash-kpis", "auto", 16, 700),
+            "dash-chart-panel": ("dash-main", "auto", 24, 700),
+            "dash-orders-card": ("dash-main", "auto", 24, 700),
+            "dash-activity-card": ("dash-footer", "auto", 24, 700),
+            "dash-channel-card": ("dash-footer", "auto", 24, 700),
+        }
+        group = stack_groups.get(widget_id)
+        if group:
+            group_id, stack, gap, breakpoint = group
+            result.update(
+                {
+                    "__groupId": group_id,
+                    "stack": stack,
+                    "gap": gap,
+                    "breakpoint": breakpoint,
+                }
+            )
+    return result
 
 
 def get_template_catalog() -> list[dict[str, Any]]:
