@@ -210,6 +210,15 @@ def test_templates_catalog_and_detail():
     assert payload["id"] == "login"
     assert len(payload["components"]) == payload["component_count"]
     assert any(component["type"] == "Button" for component in payload["components"])
+    login_props = {item["id"]: item["props"] for item in payload["components"]}
+    assert login_props["login-email"]["horizontal"] == "stretch"
+    assert login_props["login-title"]["horizontal"] == "center"
+
+    dashboard = client.get("/api/templates/dashboard")
+    assert dashboard.status_code == 200
+    dashboard_props = {item["id"]: item["props"] for item in dashboard.json()["components"]}
+    assert dashboard_props["dash-kpi-revenue"]["stack"] == "auto"
+    assert dashboard_props["dash-orders-card"]["__groupId"] == "dash-main"
 
 
 def test_templates_unknown_returns_404():
