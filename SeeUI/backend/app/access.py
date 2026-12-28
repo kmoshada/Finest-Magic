@@ -60,7 +60,7 @@ class WorkspaceAccess:
             return
         headers = {}
         if status == 401:
-            headers["WWW-Authenticate"] = 'Basic realm="SeeUI", charset="UTF-8"'
+            headers["WWW-Authenticate"] = 'Basic realm="Finest-Magic", charset="UTF-8"'
         await JSONResponse({"detail": detail}, status_code=status, headers=headers)(
             scope, receive, send
         )

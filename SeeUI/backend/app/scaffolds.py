@@ -15,7 +15,7 @@ from app.models import Component
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
-def _slugify(name: str | None, fallback: str = "seeui") -> str:
+def _slugify(name: str | None, fallback: str = "finest-magic") -> str:
     slug = _SLUG_RE.sub("-", (name or "").strip().lower()).strip("-")
     return slug[:48] or fallback
 
@@ -55,7 +55,7 @@ def build_project_files(
         canvas_height=height,
     )
     design = _design_payload(target, components, width, height, name)
-    project_name = (name or "SeeUI App").strip() or "SeeUI App"
+    project_name = (name or "Finest-Magic App").strip() or "Finest-Magic App"
 
     if target == "kivy":
         return {
@@ -63,7 +63,7 @@ def build_project_files(
             "requirements.txt": "kivy>=2.3.0,<3\nkivymd==1.2.0\n",
             "README.md": (
                 f"# {project_name}\n\n"
-                "Generated with SeeUI for Kivy (Python 3 + KivyMD).\n\n"
+                "Generated with Finest-Magic for Kivy (Python 3 + KivyMD).\n\n"
                 "## Run\n\n"
                 "```bash\n"
                 "python -m venv .venv\n"
@@ -82,7 +82,7 @@ def build_project_files(
             "requirements.txt": "flet>=1.0.0\n",
             "README.md": (
                 f"# {project_name}\n\n"
-                "Generated with SeeUI for Flet (Python).\n\n"
+                "Generated with Finest-Magic for Flet (Python).\n\n"
                 "## Run\n\n"
                 "```bash\n"
                 "python -m venv .venv\n"
@@ -98,7 +98,7 @@ def build_project_files(
     if target == "react":
         package_json = json.dumps(
             {
-                "name": _slugify(name, "seeui-react-app"),
+                "name": _slugify(name, "finest-magic-react-app"),
                 "private": True,
                 "version": "0.0.0",
                 "type": "module",
@@ -165,7 +165,7 @@ def build_project_files(
             ".gitignore": "node_modules\ndist\n",
             "README.md": (
                 f"# {project_name}\n\n"
-                "Generated with SeeUI for React (Vite).\n\n"
+                "Generated with Finest-Magic for React (Vite).\n\n"
                 "## Run\n\n"
                 "```bash\n"
                 "npm install\n"
@@ -179,8 +179,8 @@ def build_project_files(
     # Flutter
     return {
         "pubspec.yaml": (
-            "name: seeui_app\n"
-            "description: UI generated with SeeUI for Flutter.\n"
+            "name: finest_magic_app\n"
+            "description: UI generated with Finest-Magic for Flutter.\n"
             "publish_to: 'none'\n"
             "version: 1.0.0+1\n\n"
             "environment:\n"
@@ -196,7 +196,7 @@ def build_project_files(
         ".gitignore": ".dart_tool/\nbuild/\n.packages\n",
         "README.md": (
             f"# {project_name}\n\n"
-            "Generated with SeeUI for Flutter.\n\n"
+            "Generated with Finest-Magic for Flutter.\n\n"
             "## Run\n\n"
             "```bash\n"
             "flutter create --platforms=web .\n"

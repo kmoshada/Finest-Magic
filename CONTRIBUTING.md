@@ -1,4 +1,4 @@
-# Contributing to SeeUI
+# Contributing to Finest-Magic
 
 The browser editor lives in `SeeUI/frontend`. The API, live sessions, MCP tools,
 and four code generators live in `SeeUI/backend`. Follow the

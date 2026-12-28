@@ -1,1 +1,1 @@
-"""SeeUI backend application package."""
+"""Finest-Magic backend application package."""

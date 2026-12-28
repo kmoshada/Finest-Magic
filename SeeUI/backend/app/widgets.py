@@ -448,7 +448,7 @@ _EXTRA_WIDGETS = {
     "FeatureCard": ("Feature highlight card.", 280, 180, {"title": "Feature title", "subtitle": "Feature description"}),
     "Testimonial": ("Customer testimonial card.", 340, 180, {"title": "Customer name", "subtitle": "A helpful testimonial"}),
     "Accordion": ("Expandable FAQ section.", 360, 180, {"title": "Frequently asked question", "message": "Answer content"}),
-    "Footer": ("Website footer section.", 640, 120, {"title": "SeeUI", "subtitle": "Built with SeeUI"}),
+    "Footer": ("Website footer section.", 640, 120, {"title": "Finest-Magic", "subtitle": "Built with Finest-Magic"}),
     "CookieBanner": ("Cookie consent banner.", 420, 90, {"message": "This site uses cookies", "label": "Accept"}),
     "SocialLinks": ("Social media links row.", 220, 44, {"items": ["GitHub", "LinkedIn", "X"]}),
     "Video": ("Video or media player surface.", 420, 240, {"src": "", "label": "Video"}),

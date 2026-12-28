@@ -1,4 +1,4 @@
-# SeeUI
+# Finest-Magic
 
 A web-based visual UI builder. Drag widgets onto a configurable canvas, edit
 their content, style, and layout, then export the same design as source code
@@ -7,6 +7,8 @@ for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**
 ![stack](https://img.shields.io/badge/stack-FastAPI%20%2B%20React%20%2B%20uv-185de0)
 
 [Run with Docker](#quick-start-docker) · [Example designs](examples/) · [Contributing](CONTRIBUTING.md)
+
+![Finest-Magic](SeeUI/frontend/public/social-preview.png)
 
 ## Features
 
@@ -155,7 +157,7 @@ seeUI/
 Prerequisites: Docker with the `compose` plugin.
 
 ```bash
-cd "SeeUI"
+cd "Finest-Magic"
 docker compose up --build
 ```
 
@@ -402,7 +404,7 @@ the corresponding `message` or `url` property.
 
 ### Live MCP sessions (self-hosted)
 
-SeeUI exposes an MCP server over Streamable HTTP at
+Finest-Magic exposes an MCP server over Streamable HTTP at
 `http://localhost:8000/mcp`. Point any MCP-capable agent at it. Example
 client configuration:
 
@@ -434,7 +436,7 @@ Live workflow:
    `id` and `live_url`. Pass that `id` as `session_id` in later calls.
    Use `new_session: true` for a separate design.
    The backend opens the link in the local browser when a display is
-   available (`SEEUI_AUTO_OPEN=0` disables this), and an already-open SeeUI tab
+   available (`SEEUI_AUTO_OPEN=0` disables this), and an already-open Finest-Magic tab
    auto-attaches to the active session; the agent can also call
    `wait_for_viewer` to wait until the browser is connected. The canvas
    defaults to 390 × 844 and can be resized later from the browser or with
@@ -478,7 +480,7 @@ MCP tools:
 
 A full example prompt for an agent:
 
-> Open a SeeUI live session for a login screen in React, share the live link
+> Open a Finest-Magic live session for a login screen in React, share the live link
 > with me, wait for me to review and approve it, then write the approved file
 > into my project.
 
@@ -489,7 +491,7 @@ click actions.
 
 #### Install the agent skill
 
-The skill teaches an MCP-connected agent the SeeUI workflow: reuse the active
+The skill teaches an MCP-connected agent the Finest-Magic workflow: reuse the active
 session, wait for the browser viewer, build incrementally, and only write code
 after approval. This repo already installs it project-locally for OpenCode and
 Antigravity via symlinks to the root [`SKILL.md`](SKILL.md):
@@ -519,7 +521,7 @@ ln -sfn "$(pwd)/SKILL.md" ~/.claude/skills/seeui-live-design/SKILL.md
 
 Restart or reload your agent, then invoke it by skill ID (`@seeui-live-design`
 in OpenCode, or ask it to use the `seeui-live-design` skill). The skill only
-provides workflow instructions; the SeeUI MCP server must also be connected as
+provides workflow instructions; the Finest-Magic MCP server must also be connected as
 shown above.
 
 Frontend live mode is URL-driven: `http://localhost:8000/?session=<id>` shows a

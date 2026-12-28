@@ -359,7 +359,7 @@ const EXTRA_COMPONENT_DEFAULTS = {
   FeatureCard: [280, 180, { title: 'Feature title', subtitle: 'Feature description' }],
   Testimonial: [340, 180, { title: 'Customer name', subtitle: 'A helpful testimonial' }],
   Accordion: [360, 180, { title: 'Frequently asked question', message: 'Answer content' }],
-  Footer: [640, 120, { title: 'SeeUI', subtitle: 'Built with SeeUI' }],
+  Footer: [640, 120, { title: 'Finest-Magic', subtitle: 'Built with Finest-Magic' }],
   CookieBanner: [420, 90, { message: 'This site uses cookies', label: 'Accept' }],
   SocialLinks: [220, 44, { items: ['GitHub', 'LinkedIn', 'X'] }],
   Video: [420, 240, { src: '', label: 'Video' }],

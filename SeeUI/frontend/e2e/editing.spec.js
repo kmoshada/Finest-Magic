@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
-  await expect(page.getByRole('heading', { name: /seeui/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /finest-magic/i })).toBeVisible();
 });
 
 test('multi-selects, aligns, groups and ungroups layers', async ({ page }) => {
