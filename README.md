@@ -1,4 +1,4 @@
-# seeUI
+# SeeUI
 
 A web-based visual UI builder. Drag widgets onto a configurable canvas, edit
 their content, style, and layout, then export the same design as source code
