@@ -31,15 +31,15 @@ jobs:
         uses: astral-sh/setup-uv@v5
 
       - name: Install backend dependencies
-        working-directory: SeeUI/backend
+        working-directory: Finest-Magic/backend
         run: uv sync --locked --all-groups
 
       - name: Run backend tests
-        working-directory: SeeUI/backend
+        working-directory: Finest-Magic/backend
         run: uv run --locked pytest
 
       - name: Lint backend
-        working-directory: SeeUI/backend
+        working-directory: Finest-Magic/backend
         run: uv run --locked ruff check .
 
       - name: Set up Node.js
@@ -47,22 +47,22 @@ jobs:
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: SeeUI/frontend/package-lock.json
+          cache-dependency-path: Finest-Magic/frontend/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: SeeUI/frontend
+        working-directory: Finest-Magic/frontend
         run: npm ci
 
       - name: Run frontend tests
-        working-directory: SeeUI/frontend
+        working-directory: Finest-Magic/frontend
         run: npm test
         env:
           CI: true
 
       - name: Typecheck frontend
-        working-directory: SeeUI/frontend
+        working-directory: Finest-Magic/frontend
         run: npm run typecheck
 
       - name: Build frontend
-        working-directory: SeeUI/frontend
+        working-directory: Finest-Magic/frontend
         run: npm run build
