@@ -15,7 +15,7 @@ export const Image = ({ src = '', fit = 'cover', borderRadius = 12 }) => {
         width: '100%',
         height: '100%',
         position: 'relative',
-        background: '#1e1e3a',
+        background: '#edf2f8',
         borderRadius: `${borderRadius}px`,
         overflow: 'hidden',
         pointerEvents: 'none',

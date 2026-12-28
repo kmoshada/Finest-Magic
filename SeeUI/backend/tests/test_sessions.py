@@ -153,10 +153,10 @@ def test_session_crud_and_batch_operations():
     assert button["width"] == 24
     assert button["height"] == 48
     assert button["props"]["label"] == "Save"
-    assert button["props"]["background"] == "#8a2be2"
+    assert button["props"]["background"] == "#185de0"
     assert label["width"] == 160
     assert label["height"] == 32
-    assert label["props"]["color"] == "#e0e0e0"
+    assert label["props"]["color"] == "#203047"
     assert label["props"]["fontSize"] == 16
 
     # Update merges props, clamps geometry, and bumps revision once.
@@ -646,7 +646,7 @@ def test_mcp_tools_live_workflow():
     assert len(opened["components"]) == 1
     session_id = opened["id"]
     assert opened["components"][0]["props"]["label"] == "Continue"
-    assert opened["components"][0]["props"]["background"] == "#8a2be2"
+    assert opened["components"][0]["props"]["background"] == "#185de0"
 
     reopened = run_tool(
         "open_ui_session", {"session_id": session_id}
@@ -666,7 +666,7 @@ def test_mcp_tools_live_workflow():
     ).structured_content
     text_field_id = added["component"]["id"]
     assert added["component"]["props"]["placeholder"] == "Email"
-    assert added["component"]["props"]["borderColor"] == "#6a0dad"
+    assert added["component"]["props"]["borderColor"] == "#8593a6"
     assert added["component_count"] == 2
 
     batch = run_tool(
@@ -693,7 +693,7 @@ def test_mcp_tools_live_workflow():
     ).structured_content
     assert updated["component"]["width"] == 300
     assert updated["component"]["props"]["placeholder"] == "Work email"
-    assert updated["component"]["props"]["background"] == "#2a003a"
+    assert updated["component"]["props"]["background"] == "#f6f8fb"
 
     deleted = run_tool(
         "delete_widget", {"session_id": session_id, "widget_id": text_field_id}

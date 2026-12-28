@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus';
 import { useCallback, useEffect, useState } from 'react';
 import { describeApiError, getTemplate, getTemplates } from '../lib/api';
 
@@ -32,6 +33,7 @@ export function TemplatesModal({ open, onClose, onApply }) {
     }
   }, [open]);
 
+  useModalFocus(open);
   if (!open) return null;
 
   const handleApply = async (templateId) => {

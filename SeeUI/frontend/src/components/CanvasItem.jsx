@@ -118,12 +118,21 @@ export function CanvasItem({
       data-component-type={component.type}
       {...otherListeners}
       {...attributes}
+      aria-label={`Select ${component.type} ${component.props.label || component.props.text || ''}`.trim()}
+      aria-pressed={selected}
+      tabIndex={0}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onSelect(component.id, event);
+        }
+      }}
       onPointerDown={(event) => {
         if (!locked) dragPointerDown?.(event);
         onSelect(component.id, event);
       }}
     >
-      <div className="canvas-item-surface" aria-hidden="true">
+      <div className="canvas-item-surface" inert>
         <WidgetRenderer type={component.type} props={component.props} />
       </div>
       {primary && (

@@ -2,8 +2,8 @@ import React from 'react';
 
 export const AppBar = ({
   title = 'App title',
-  background = '#1e1e3a',
-  color = '#ffffff',
+  background = '#edf2f8',
+  color = '#203047',
   fontSize = 20,
   borderRadius = 12,
 }) => {

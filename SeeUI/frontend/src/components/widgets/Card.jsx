@@ -3,9 +3,9 @@ import React from 'react';
 export const Card = ({
   title = 'Card title',
   subtitle = 'Supporting text goes here',
-  background = '#1e1e3a',
-  color = '#e0e0e0',
-  subtitleColor = '#9a9ab5',
+  background = '#edf2f8',
+  color = '#203047',
+  subtitleColor = '#54647b',
   fontSize = 16,
   borderRadius = 16,
   elevation = 4,

@@ -211,3 +211,8 @@ export function projectPayload(design) {
 }
 
 export { baseURL };
+
+export async function getAccess() {
+  const { data } = await api.get('/api/access', { timeout: 3000 });
+  return data.role;
+}

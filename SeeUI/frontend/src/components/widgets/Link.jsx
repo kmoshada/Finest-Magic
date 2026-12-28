@@ -2,7 +2,7 @@ import React from 'react';
 
 export const Link = ({
   text = 'Learn more',
-  color = '#a855f7',
+  color = '#145ad6',
   fontSize = 15,
   underline = true,
 }) => {

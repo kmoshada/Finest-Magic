@@ -2,7 +2,7 @@ import React from 'react';
 
 export const Badge = ({
   label = 'New',
-  background = '#8a2be2',
+  background = '#185de0',
   color = '#ffffff',
   fontSize = 12,
   borderRadius = 999,

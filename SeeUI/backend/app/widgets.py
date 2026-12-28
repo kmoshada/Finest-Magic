@@ -41,7 +41,7 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 48,
         "props": {
             "label": "Button",
-            "background": "#8a2be2",
+            "background": "#185de0",
             "color": "#ffffff",
             "fontSize": 16,
             "borderRadius": 8,
@@ -60,9 +60,9 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 48,
         "props": {
             "placeholder": "Type here...",
-            "background": "#2a003a",
-            "color": "#e0e0e0",
-            "borderColor": "#6a0dad",
+            "background": "#f6f8fb",
+            "color": "#203047",
+            "borderColor": "#8593a6",
             "fontSize": 15,
             "borderRadius": 6,
         },
@@ -79,14 +79,14 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "description": "Plain text label.",
         "width": 160,
         "height": 32,
-        "props": {"text": "Label", "color": "#e0e0e0", "fontSize": 16},
+        "props": {"text": "Label", "color": "#203047", "fontSize": 16},
         "fields": {"text": "text", "color": "color", "fontSize": "number"},
     },
     "Rectangle": {
         "description": "Filled rounded rectangle / shape.",
         "width": 120,
         "height": 120,
-        "props": {"background": "#8a2be2", "borderRadius": 12},
+        "props": {"background": "#185de0", "borderRadius": 12},
         "fields": {"background": "color", "borderRadius": "number"},
     },
     "Switch": {
@@ -95,8 +95,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 36,
         "props": {
             "value": True,
-            "activeColor": "#8a2be2",
-            "inactiveColor": "#3a3a5c",
+            "activeColor": "#185de0",
+            "inactiveColor": "#93a2b8",
             "thumbColor": "#ffffff",
         },
         "fields": {
@@ -113,8 +113,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "props": {
             "label": "Checkbox",
             "checked": True,
-            "activeColor": "#8a2be2",
-            "color": "#e0e0e0",
+            "activeColor": "#185de0",
+            "color": "#203047",
             "fontSize": 15,
         },
         "fields": {
@@ -133,8 +133,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
             "value": 50,
             "min": 0,
             "max": 100,
-            "activeColor": "#8a2be2",
-            "inactiveColor": "#3a3a5c",
+            "activeColor": "#185de0",
+            "inactiveColor": "#93a2b8",
         },
         "fields": {
             "value": "number",
@@ -150,8 +150,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 24,
         "props": {
             "value": 60,
-            "color": "#8a2be2",
-            "trackColor": "#2a2a4a",
+            "color": "#185de0",
+            "trackColor": "#d9e3f3",
             "borderRadius": 6,
         },
         "fields": {
@@ -179,9 +179,9 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "props": {
             "title": "Card title",
             "subtitle": "Supporting text goes here",
-            "background": "#1e1e3a",
-            "color": "#e0e0e0",
-            "subtitleColor": "#9a9ab5",
+            "background": "#edf2f8",
+            "color": "#203047",
+            "subtitleColor": "#54647b",
             "fontSize": 16,
             "borderRadius": 16,
             "elevation": 4,
@@ -203,7 +203,7 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 56,
         "props": {
             "icon": "add",
-            "background": "#8a2be2",
+            "background": "#185de0",
             "color": "#ffffff",
             "borderRadius": 16,
         },
@@ -220,7 +220,7 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 64,
         "props": {
             "initials": "AB",
-            "background": "#8a2be2",
+            "background": "#185de0",
             "color": "#ffffff",
             "fontSize": 22,
         },
@@ -235,14 +235,14 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "description": "Horizontal divider line.",
         "width": 280,
         "height": 24,
-        "props": {"color": "#3a3a5c", "thickness": 2},
+        "props": {"color": "#93a2b8", "thickness": 2},
         "fields": {"color": "color", "thickness": "number"},
     },
     "Icon": {
         "description": "Standalone icon from the canonical icon set.",
         "width": 48,
         "height": 48,
-        "props": {"icon": "star", "color": "#e0e0e0", "size": 36},
+        "props": {"icon": "star", "color": "#203047", "size": 36},
         "fields": {"icon": "icon", "color": "color", "size": "number"},
     },
     "Dropdown": {
@@ -252,9 +252,9 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "props": {
             "options": ["Option 1", "Option 2", "Option 3"],
             "value": "Option 1",
-            "background": "#1e1e3a",
-            "color": "#e0e0e0",
-            "borderColor": "#3a3a5c",
+            "background": "#edf2f8",
+            "color": "#203047",
+            "borderColor": "#93a2b8",
             "borderRadius": 8,
             "fontSize": 14,
         },
@@ -274,8 +274,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 64,
         "props": {
             "title": "App title",
-            "background": "#1e1e3a",
-            "color": "#ffffff",
+            "background": "#edf2f8",
+            "color": "#203047",
             "fontSize": 20,
             "borderRadius": 12,
         },
@@ -293,9 +293,9 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 120,
         "props": {
             "placeholder": "Write a message...",
-            "background": "#2a003a",
-            "color": "#e0e0e0",
-            "borderColor": "#6a0dad",
+            "background": "#f6f8fb",
+            "color": "#203047",
+            "borderColor": "#8593a6",
             "fontSize": 15,
             "borderRadius": 8,
         },
@@ -315,8 +315,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "props": {
             "label": "Radio option",
             "checked": True,
-            "activeColor": "#8a2be2",
-            "color": "#e0e0e0",
+            "activeColor": "#185de0",
+            "color": "#203047",
             "fontSize": 15,
         },
         "fields": {
@@ -333,9 +333,9 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 44,
         "props": {
             "placeholder": "Search...",
-            "background": "#1e1e3a",
-            "color": "#e0e0e0",
-            "borderColor": "#3a3a5c",
+            "background": "#edf2f8",
+            "color": "#203047",
+            "borderColor": "#93a2b8",
             "fontSize": 14,
             "borderRadius": 999,
         },
@@ -354,7 +354,7 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 28,
         "props": {
             "label": "New",
-            "background": "#8a2be2",
+            "background": "#185de0",
             "color": "#ffffff",
             "fontSize": 12,
             "borderRadius": 999,
@@ -373,7 +373,7 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 28,
         "props": {
             "text": "Learn more",
-            "color": "#a855f7",
+            "color": "#145ad6",
             "fontSize": 15,
             "underline": True,
         },
@@ -390,8 +390,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "height": 64,
         "props": {
             "message": "This is an alert message.",
-            "background": "#2a1f4a",
-            "color": "#e0e0e0",
+            "background": "#e8f0fe",
+            "color": "#203047",
             "accentColor": "#fbbf24",
             "fontSize": 14,
             "borderRadius": 12,
@@ -410,8 +410,8 @@ WIDGET_SPECS: dict[str, dict[str, Any]] = {
         "width": 96,
         "height": 96,
         "props": {
-            "background": "#8a2be2",
-            "borderColor": "#a855f7",
+            "background": "#185de0",
+            "borderColor": "#145ad6",
             "borderWidth": 0,
         },
         "fields": {
@@ -562,7 +562,21 @@ def get_widget_catalog() -> dict[str, Any]:
                 "width": spec["width"],
                 "height": spec["height"],
                 "default_props": spec["props"],
-                "fields": spec["fields"],
+                "fields": {
+                    **spec["fields"],
+                    "horizontal": ["fixed", "right", "center", "stretch"],
+                    "stack": ["free", "column", "row", "auto"],
+                    "gap": "number",
+                    "breakpoint": "number",
+                    "__groupId": "text",
+                    **(
+                        {"action": ["none", "message", "url"], "message": "text", "url": "text"}
+                        if widget_type in (
+                            "Button", "FloatingActionButton", "TextField", "SearchBar", "Link"
+                        )
+                        else {}
+                    ),
+                },
             }
             for widget_type, spec in WIDGET_SPECS.items()
         },

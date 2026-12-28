@@ -1,7 +1,7 @@
 import React from 'react';
 import { IconGlyph } from './IconGlyph';
 
-export const Icon = ({ icon = 'star', color = '#e0e0e0', size = 36 }) => {
+export const Icon = ({ icon = 'star', color = '#203047', size = 36 }) => {
   const numeric = Number(size);
   const iconSize = Number.isFinite(numeric) ? Math.max(numeric, 1) : 36;
 

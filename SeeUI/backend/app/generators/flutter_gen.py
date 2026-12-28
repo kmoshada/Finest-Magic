@@ -9,6 +9,7 @@ from app.constants import (
     DEFAULT_CANVAS_WIDTH,
     validate_canvas_size,
 )
+from app.generators.behavior import action, prepare
 from app.generators.utils import (
     boolean,
     bounded,
@@ -47,11 +48,35 @@ class GeneratedApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Scaffold(
-        backgroundColor: const Color(0xFF0F0F23),
-        body: Center(
+        backgroundColor: const Color(0xFFFFFFFF),
+        body: const _Screen(),
+      ),
+    );
+  }
+}
+
+class _Screen extends StatefulWidget {
+  const _Screen();
+  @override
+  State<_Screen> createState() => _ScreenState();
+}
+
+class _ScreenState extends State<_Screen> {
+  final values = <int, dynamic>{};
+
+  void update(int key, dynamic value) {
+    if (value != null) setState(() => values[key] = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final view = __VIEW__;
+      return Center(
+        child: SingleChildScrollView(
           child: SizedBox(
-            width: canvasWidth,
-            height: canvasHeight,
+            width: view,
+            height: __HEIGHT__,
             child: Stack(
               children: <Widget>[
 '''
@@ -60,11 +85,51 @@ _FOOTER = '''              ],
             ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 '''
+
+_LAYOUT = '''
+Rect frame(double view, double x, double y, double width, double height,
+    double anchor, double stretch, [int index = 0, int count = 0,
+    double gap = 0, double threshold = 0, double offset = 0]) {
+  if (count > 0) {
+    final pad = min(view / 4, x);
+    gap = min(gap, view / (2 * count));
+    final available = view - 2 * pad;
+    if (threshold < 0 || view < threshold) {
+      return Rect.fromLTWH(pad, y + offset + index * gap, available, height);
+    }
+    final size = (available - gap * (count - 1)) / count;
+    return Rect.fromLTWH(pad + index * (size + gap), y, size, height);
+  }
+  final delta = view - canvasWidth;
+  final size = min(view, max(1.0, width + stretch * delta));
+  final left = max(0.0, min(view - size, x + anchor * delta));
+  return Rect.fromLTWH(left, y, size, height);
+}
+'''
+
+
+def _handler(component: Component, submit=False) -> str:
+    kind, value = action(component)
+    argument = dart_string(value)
+    prefix = "(_)" if submit else "()"
+    if kind == "url":
+        return f"{prefix} => launchUrl(Uri.parse({argument}))"
+    if kind == "message":
+        return (
+            f"{prefix} => ScaffoldMessenger.of(context).showSnackBar("
+            f"SnackBar(content: Text({argument})))"
+        )
+    return "null"
+
+
+def _frame_call(item: Component) -> str:
+    args = ", ".join(str(v) for v in item.props["__frame"])
+    return f"frame(view, {args})"
 
 
 def _geometry(component: Component) -> tuple[float, float, float, float]:
@@ -77,6 +142,8 @@ def _geometry(component: Component) -> tuple[float, float, float, float]:
 
 
 def _positioned(component: Component) -> str:
+    if "__frame" in component.props:
+        return f"                Positioned.fromRect(rect: {_frame_call(component)}, child: "
     x, y, width, height = _geometry(component)
     return f'''                Positioned(
                   left: {format_number(x)},
@@ -93,7 +160,7 @@ def _dart_bool(value: bool) -> str:
 def _button(component: Component) -> str:
     props = component.props
     label = dart_string(props.get("label", "Button"))
-    background = flutter_color(props.get("background"), "#8a2be2")
+    background = flutter_color(props.get("background"), "#185de0")
     color = flutter_color(props.get("color"), "#ffffff")
     font_size = format_number(props.get("fontSize"), 16, minimum=1)
     radius = format_number(props.get("borderRadius"), 8, minimum=0)
@@ -103,12 +170,14 @@ def _button(component: Component) -> str:
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const {background},
                       foregroundColor: const {color},
+                      disabledBackgroundColor: const {background},
+                      disabledForegroundColor: const {color},
                       padding: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular({radius}),
                       ),
                     ),
-                    onPressed: () {{}},
+                    onPressed: {_handler(component)},
                     child: Text(
                       {label},
                       style: TextStyle(fontSize: {font_size}),
@@ -122,14 +191,15 @@ def _button(component: Component) -> str:
 def _text_field(component: Component) -> str:
     props = component.props
     placeholder = dart_string(props.get("placeholder", "Type here..."))
-    background = flutter_color(props.get("background"), "#2a003a")
-    color = flutter_color(props.get("color"), "#e0e0e0")
-    border = flutter_color(props.get("borderColor"), "#6a0dad")
+    background = flutter_color(props.get("background"), "#f6f8fb")
+    color = flutter_color(props.get("color"), "#203047")
+    border = flutter_color(props.get("borderColor"), "#8593a6")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     radius = format_number(props.get("borderRadius"), 6, minimum=0)
     return (
         _positioned(component)
         + f'''TextField(
+                    onSubmitted: {_handler(component, submit=True)},
                     style: TextStyle(
                       color: const {color},
                       fontSize: {font_size},
@@ -158,7 +228,7 @@ def _text_field(component: Component) -> str:
 def _label(component: Component) -> str:
     props = component.props
     text = dart_string(props.get("text", "Label"))
-    color = flutter_color(props.get("color"), "#e0e0e0")
+    color = flutter_color(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 16, minimum=1)
     return (
         _positioned(component)
@@ -180,7 +250,7 @@ def _label(component: Component) -> str:
 
 def _rectangle(component: Component) -> str:
     props = component.props
-    background = flutter_color(props.get("background"), "#8a2be2")
+    background = flutter_color(props.get("background"), "#185de0")
     radius = format_number(props.get("borderRadius"), 12, minimum=0)
     return (
         _positioned(component)
@@ -196,16 +266,17 @@ def _rectangle(component: Component) -> str:
 
 
 def _switch(component: Component) -> str:
+    index = component.props["__index"]
     props = component.props
     value = boolean(props.get("value"), True)
-    active_color = flutter_color(props.get("activeColor"), "#8a2be2")
-    inactive_color = flutter_color(props.get("inactiveColor"), "#3a3a5c")
+    active_color = flutter_color(props.get("activeColor"), "#185de0")
+    inactive_color = flutter_color(props.get("inactiveColor"), "#93a2b8")
     thumb_color = flutter_color(props.get("thumbColor"), "#ffffff")
     return (
         _positioned(component)
         + f'''Switch(
-                    value: {_dart_bool(value)},
-                    onChanged: (_) {{}},
+                    value: values[{index}] ?? {_dart_bool(value)},
+                    onChanged: (v) => update({index}, v),
                     activeThumbColor: const {thumb_color},
                     activeTrackColor: const {active_color},
                     inactiveThumbColor: const {thumb_color},
@@ -217,11 +288,12 @@ def _switch(component: Component) -> str:
 
 
 def _checkbox(component: Component) -> str:
+    index = component.props["__index"]
     props = component.props
     label = dart_string(props.get("label", "Checkbox"))
     checked = boolean(props.get("checked"), True)
-    active_color = flutter_color(props.get("activeColor"), "#8a2be2")
-    color = flutter_color(props.get("color"), "#e0e0e0")
+    active_color = flutter_color(props.get("activeColor"), "#185de0")
+    color = flutter_color(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     box_size = format_number(min(max(number(props.get("fontSize"), 15) * 1.6, 20), 28))
     return (
@@ -233,8 +305,8 @@ def _checkbox(component: Component) -> str:
                         width: {box_size},
                         height: {box_size},
                         child: Checkbox(
-                          value: {_dart_bool(checked)},
-                          onChanged: (_) {{}},
+                          value: values[{index}] ?? {_dart_bool(checked)},
+                          onChanged: (v) => update({index}, v),
                           activeColor: const {active_color},
                           checkColor: const Color(0xFFFFFFFF),
                           shape: RoundedRectangleBorder(
@@ -263,17 +335,18 @@ def _checkbox(component: Component) -> str:
 
 
 def _slider(component: Component) -> str:
+    index = component.props["__index"]
     props = component.props
     low, high, value = range_props(props)
-    active_color = flutter_color(props.get("activeColor"), "#8a2be2")
-    inactive_color = flutter_color(props.get("inactiveColor"), "#3a3a5c")
+    active_color = flutter_color(props.get("activeColor"), "#185de0")
+    inactive_color = flutter_color(props.get("inactiveColor"), "#93a2b8")
     return (
         _positioned(component)
         + f'''Slider(
-                    value: {format_number(value)},
+                    value: values[{index}] ?? {float(value)},
                     min: {format_number(low)},
                     max: {format_number(high)},
-                    onChanged: (_) {{}},
+                    onChanged: (v) => update({index}, v),
                     activeColor: const {active_color},
                     inactiveColor: const {inactive_color},
                   ),
@@ -286,8 +359,8 @@ def _progress_bar(component: Component) -> str:
     _x, _y, _width, height = _geometry(component)
     props = component.props
     value = bounded(props.get("value"), 60, 0, 100)
-    color = flutter_color(props.get("color"), "#8a2be2")
-    track = flutter_color(props.get("trackColor"), "#2a2a4a")
+    color = flutter_color(props.get("color"), "#185de0")
+    track = flutter_color(props.get("trackColor"), "#d9e3f3")
     radius = format_number(props.get("borderRadius"), 6, minimum=0)
     return (
         _positioned(component)
@@ -335,9 +408,9 @@ def _card(component: Component) -> str:
     props = component.props
     title = dart_string(props.get("title", "Card title"))
     subtitle = dart_string(props.get("subtitle", "Supporting text goes here"))
-    background = flutter_color(props.get("background"), "#1e1e3a")
-    color = flutter_color(props.get("color"), "#e0e0e0")
-    subtitle_color = flutter_color(props.get("subtitleColor"), "#9a9ab5")
+    background = flutter_color(props.get("background"), "#edf2f8")
+    color = flutter_color(props.get("color"), "#203047")
+    subtitle_color = flutter_color(props.get("subtitleColor"), "#54647b")
     font_size = number(props.get("fontSize"), 16, minimum=6)
     subtitle_size = max(font_size - 3, 6)
     radius = format_number(props.get("borderRadius"), 16, minimum=0)
@@ -391,14 +464,15 @@ def _floating_action_button(component: Component) -> str:
     _x, _y, width, height = _geometry(component)
     props = component.props
     icon = flutter_icon_name(props.get("icon", "add"))
-    background = flutter_color(props.get("background"), "#8a2be2")
+    background = flutter_color(props.get("background"), "#185de0")
     color = flutter_color(props.get("color"), "#ffffff")
     radius = format_number(props.get("borderRadius"), 16, minimum=0)
     icon_size = min(max(min(width, height) * 0.5, 12), 48)
     return (
         _positioned(component)
         + f'''FloatingActionButton(
-                    onPressed: () {{}},
+                    heroTag: null,
+                    onPressed: {_handler(component)},
                     backgroundColor: const {background},
                     foregroundColor: const {color},
                     elevation: 4,
@@ -418,7 +492,7 @@ def _floating_action_button(component: Component) -> str:
 def _avatar(component: Component) -> str:
     props = component.props
     initials = dart_string(props.get("initials", "AB"))
-    background = flutter_color(props.get("background"), "#8a2be2")
+    background = flutter_color(props.get("background"), "#185de0")
     color = flutter_color(props.get("color"), "#ffffff")
     font_size = format_number(props.get("fontSize"), 22, minimum=1)
     return (
@@ -447,7 +521,7 @@ def _avatar(component: Component) -> str:
 def _divider(component: Component) -> str:
     _x, _y, _width, height = _geometry(component)
     props = component.props
-    color = flutter_color(props.get("color"), "#3a3a5c")
+    color = flutter_color(props.get("color"), "#93a2b8")
     thickness = min(number(props.get("thickness"), 2, minimum=1), height)
     return (
         _positioned(component)
@@ -466,7 +540,7 @@ def _divider(component: Component) -> str:
 def _icon(component: Component) -> str:
     props = component.props
     icon = flutter_icon_name(props.get("icon", "star"))
-    color = flutter_color(props.get("color"), "#e0e0e0")
+    color = flutter_color(props.get("color"), "#203047")
     size = format_number(props.get("size"), 36, minimum=1)
     return (
         _positioned(component)
@@ -483,12 +557,13 @@ def _icon(component: Component) -> str:
 
 
 def _dropdown(component: Component) -> str:
+    index = component.props["__index"]
     props = component.props
     options = normalize_options(props.get("options"))
     selected = normalize_choice(props.get("value"), options)
-    background = flutter_color(props.get("background"), "#1e1e3a")
-    color = flutter_color(props.get("color"), "#e0e0e0")
-    border = flutter_color(props.get("borderColor"), "#3a3a5c")
+    background = flutter_color(props.get("background"), "#edf2f8")
+    color = flutter_color(props.get("color"), "#203047")
+    border = flutter_color(props.get("borderColor"), "#93a2b8")
     font_size = format_number(props.get("fontSize"), 14, minimum=1)
     radius = format_number(props.get("borderRadius"), 8, minimum=0)
     items = "\n".join(
@@ -512,7 +587,7 @@ def _dropdown(component: Component) -> str:
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
-                        value: {dart_string(selected)},
+                        value: values[{index}] ?? {dart_string(selected)},
                         isExpanded: true,
                         dropdownColor: const {background},
                         iconEnabledColor: const {color},
@@ -523,7 +598,7 @@ def _dropdown(component: Component) -> str:
                         items: <DropdownMenuItem<String>>[
 {items}
                         ],
-                        onChanged: (_) {{}},
+                        onChanged: (v) => update({index}, v),
                       ),
                     ),
                   ),
@@ -535,8 +610,8 @@ def _dropdown(component: Component) -> str:
 def _app_bar(component: Component) -> str:
     props = component.props
     title = dart_string(props.get("title", "App title"))
-    background = flutter_color(props.get("background"), "#1e1e3a")
-    color = flutter_color(props.get("color"), "#ffffff")
+    background = flutter_color(props.get("background"), "#edf2f8")
+    color = flutter_color(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 20, minimum=1)
     radius = format_number(props.get("borderRadius"), 12, minimum=0)
     return (
@@ -567,9 +642,9 @@ def _app_bar(component: Component) -> str:
 def _text_area(component: Component) -> str:
     props = component.props
     placeholder = dart_string(props.get("placeholder", "Write a message..."))
-    background = flutter_color(props.get("background"), "#2a003a")
-    color = flutter_color(props.get("color"), "#e0e0e0")
-    border = flutter_color(props.get("borderColor"), "#6a0dad")
+    background = flutter_color(props.get("background"), "#f6f8fb")
+    color = flutter_color(props.get("color"), "#203047")
+    border = flutter_color(props.get("borderColor"), "#8593a6")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     radius = format_number(props.get("borderRadius"), 8, minimum=0)
     return (
@@ -604,11 +679,12 @@ def _text_area(component: Component) -> str:
 
 
 def _radio_button(component: Component) -> str:
+    index = component.props["__index"]
     props = component.props
     label = dart_string(props.get("label", "Radio option"))
     checked = boolean(props.get("checked"), True)
-    active_color = flutter_color(props.get("activeColor"), "#8a2be2")
-    color = flutter_color(props.get("color"), "#e0e0e0")
+    active_color = flutter_color(props.get("activeColor"), "#185de0")
+    color = flutter_color(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     box_size = format_number(min(max(number(props.get("fontSize"), 15) * 1.6, 20), 28))
     return (
@@ -619,11 +695,13 @@ def _radio_button(component: Component) -> str:
                       SizedBox(
                         width: {box_size},
                         height: {box_size},
-                        child: Radio<bool>(
-                          value: {_dart_bool(checked)},
-                          groupValue: true,
-                          onChanged: (_) {{}},
-                          activeColor: const {active_color},
+                        child: RadioGroup<bool>(
+                          groupValue: values[{index}] ?? {_dart_bool(checked)},
+                          onChanged: (v) => update({index}, v),
+                          child: Radio<bool>(
+                            value: true,
+                            activeColor: const {active_color},
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -649,9 +727,9 @@ def _radio_button(component: Component) -> str:
 def _search_bar(component: Component) -> str:
     props = component.props
     placeholder = dart_string(props.get("placeholder", "Search..."))
-    background = flutter_color(props.get("background"), "#1e1e3a")
-    color = flutter_color(props.get("color"), "#e0e0e0")
-    border = flutter_color(props.get("borderColor"), "#3a3a5c")
+    background = flutter_color(props.get("background"), "#edf2f8")
+    color = flutter_color(props.get("color"), "#203047")
+    border = flutter_color(props.get("borderColor"), "#93a2b8")
     font_size = format_number(props.get("fontSize"), 14, minimum=1)
     radius = format_number(props.get("borderRadius"), 999, minimum=0)
     icon_size = format_number(min(max(number(props.get("fontSize"), 14) * 1.2, 12), 32))
@@ -673,14 +751,14 @@ def _search_bar(component: Component) -> str:
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            {placeholder},
-                            style: TextStyle(
-                              color: const {color},
-                              fontSize: {font_size},
+                          child: TextField(
+                            onSubmitted: {_handler(component, submit=True)},
+                            decoration: InputDecoration(
+                              hintText: {placeholder},
+                              border: InputBorder.none,
+                              isDense: true,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: const {color}, fontSize: {font_size}),
                           ),
                         ),
                       ],
@@ -694,7 +772,7 @@ def _search_bar(component: Component) -> str:
 def _badge(component: Component) -> str:
     props = component.props
     label = dart_string(props.get("label", "New"))
-    background = flutter_color(props.get("background"), "#8a2be2")
+    background = flutter_color(props.get("background"), "#185de0")
     color = flutter_color(props.get("color"), "#ffffff")
     font_size = format_number(props.get("fontSize"), 12, minimum=1)
     radius = format_number(props.get("borderRadius"), 999, minimum=0)
@@ -727,12 +805,14 @@ def _link(component: Component) -> str:
     props = component.props
     text = dart_string(props.get("text", "Learn more"))
     underline = boolean(props.get("underline"), True)
-    color = flutter_color(props.get("color"), "#a855f7")
+    color = flutter_color(props.get("color"), "#145ad6")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     decoration = "TextDecoration.underline" if underline else "TextDecoration.none"
     return (
         _positioned(component)
-        + f'''Align(
+        + f'''InkWell(
+                    onTap: {_handler(component)},
+                    child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       {text},
@@ -745,7 +825,7 @@ def _link(component: Component) -> str:
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
+                  )),
                 ),
 '''
     )
@@ -754,8 +834,8 @@ def _link(component: Component) -> str:
 def _alert(component: Component) -> str:
     props = component.props
     message = dart_string(props.get("message", "This is an alert message."))
-    background = flutter_color(props.get("background"), "#2a1f4a")
-    color = flutter_color(props.get("color"), "#e0e0e0")
+    background = flutter_color(props.get("background"), "#e8f0fe")
+    color = flutter_color(props.get("color"), "#203047")
     accent = flutter_color(props.get("accentColor"), "#fbbf24")
     font_size = format_number(props.get("fontSize"), 14, minimum=1)
     radius = format_number(props.get("borderRadius"), 12, minimum=0)
@@ -803,8 +883,8 @@ def _alert(component: Component) -> str:
 
 def _circle(component: Component) -> str:
     props = component.props
-    background = flutter_color(props.get("background"), "#8a2be2")
-    border_color = flutter_color(props.get("borderColor"), "#a855f7")
+    background = flutter_color(props.get("background"), "#185de0")
+    border_color = flutter_color(props.get("borderColor"), "#145ad6")
     border_width = number(props.get("borderWidth"), 0, minimum=0)
     border = (
         f"\n                      border: Border.all("
@@ -861,13 +941,25 @@ def generate_flutter(
     token = _canvas.set((width, height))
     try:
         blocks = []
-        for component in components:
+        components = prepare(components, width, height)
+        for index, component in enumerate(components):
+            component.props["__index"] = index
             block = _BUILDERS[component.type](component)
             blocks.append(f"                // {component.type}\n{block}")
         body = "\n".join(blocks)
         header = _HEADER.replace("__CANVAS_WIDTH__", format_number(width)).replace(
             "__CANVAS_HEIGHT__", format_number(height)
         )
-        return {"main.dart": format_source(header + body + _FOOTER)}
+        frames = [_frame_call(c) + ".bottom" for c in components if "__frame" in c.props]
+        if any(action(c)[0] == "url" for c in components):
+            header = "import 'package:url_launcher/url_launcher.dart';\n" + header
+        if frames:
+            header = "import 'dart:math';\n" + header
+            header = header.replace("__VIEW__", "constraints.maxWidth")
+            extent = ", ".join(["canvasHeight", *frames])
+            header = header.replace("__HEIGHT__", f"<double>[{extent}].reduce(max)")
+        else:
+            header = header.replace("__VIEW__", "canvasWidth").replace("__HEIGHT__", "canvasHeight")
+        return {"main.dart": format_source(header + body + _FOOTER + (_LAYOUT if frames else ""))}
     finally:
         _canvas.reset(token)

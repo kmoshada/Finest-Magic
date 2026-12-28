@@ -9,18 +9,15 @@ code for **Kivy**, **React**, **Flutter**, or **Flet**.
 - **Drag & drop toolbox** — 23 widget types: Button, TextField, TextArea,
   Label, Rectangle, Circle, Switch, Checkbox, RadioButton, Slider, ProgressBar,
   Image, Card, FloatingActionButton, Avatar, Divider, Icon, Dropdown, AppBar,
-  SearchBar, Badge, Link, and Alert. Drag a tile onto the canvas (or press `+`
-  to add at the center).
-- **Figma-like canvas** — drag to move, corner handle to resize, snap-free
-  absolute positioning shared by every code target. Zoom from 25% to 200% with
+  SearchBar, Badge, Link, and Alert. Drag a tile onto the canvas (or click a tile or press Enter to add it near the center).
+- **Figma-like canvas** — drag to move, corner handle to resize, optional 8 px snapping and horizontal constraints for each target. Zoom from 25% to 200% with
   the canvas zoom controls, `Fit` to screen, `Ctrl/Cmd` + mouse wheel,
   `Ctrl/Cmd` + `+`/`-`, or `Ctrl/Cmd + 0` to reset.
 - **Layers, multi-select & alignment** — switch the left sidebar to **Layers**
   to select, reorder, group, lock, hide, or delete widgets. Shift/meta-click
   layers or widgets, or drag a marquee on empty canvas, to align, distribute,
   group/ungroup, duplicate, copy/cut/paste, and nudge a selection.
-- **Any canvas size** — set width/height from 100 to 10000 px in the canvas
-  size bar and click **Apply**, or pick a preset (mobile portrait/landscape,
+- **Any canvas size** — set width/height from 100 to 10000 px in Properties and click **Apply size**, or pick a preset (mobile portrait/landscape,
   tablet, desktop, widescreen). Widgets and generated code follow the size.
 - **Properties panel** — per-widget content and style fields (labels, colors,
   font size, corner radius, slider ranges, progress values, card copy/elevation,
@@ -34,8 +31,11 @@ code for **Kivy**, **React**, **Flutter**, or **Flet**.
   - `Ctrl/Cmd + Z` — undo, `Ctrl/Cmd + Shift + Z` / `Ctrl/Cmd + Y` — redo
   - `Arrow keys` — nudge 1px, `Shift + Arrows` — nudge 10px
   - `Esc` — deselect
-- **Code panel** — target picker (Kivy / React / Flutter / Flet), generated file
-  tabs, copy and download. A stale indicator appears when the design changes
+- **Preview** — test form controls and actions at different device widths.
+  Group widgets for row, column or adaptive stacks. See the
+  [examples](../../examples/) for importable JSON designs.
+- **Export target** — choose Kivy, React, Flutter or Flet in Properties.
+  **Generate code** opens the Code tab with copy and download options. A stale indicator appears when the design changes
   after generating.
 - **Live MCP mode** — open `http://localhost:3000/?session=<id>` (the URL is
   returned by the MCP `open_ui_session` tool) to co-edit a shared session:

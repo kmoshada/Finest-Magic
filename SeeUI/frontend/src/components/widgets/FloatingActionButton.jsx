@@ -3,7 +3,7 @@ import { IconGlyph } from './IconGlyph';
 
 export const FloatingActionButton = ({
   icon = 'add',
-  background = '#8a2be2',
+  background = '#185de0',
   color = '#ffffff',
   borderRadius = 16,
 }) => {

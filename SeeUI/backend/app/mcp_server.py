@@ -42,12 +42,10 @@ from app.widgets import WIDGET_TYPES, build_component, get_widget_catalog
 MCP_INSTRUCTIONS = (
     "You are connected to a self-hosted SeeUI live design canvas. "
     "The user can watch the design being built live in their browser. Typical workflow:\n"
-    "1. ALWAYS call open_ui_session first, including for follow-up requests. If a live "
-    "session already exists it is reused by default, returning the same session_id and "
-    "live_url, so the user keeps watching the same tab. Share live_url in your reply as a "
-    "fallback; the browser tab is also opened/attached automatically when possible. Pass "
-    "new_session=True ONLY when the user asks for a brand-new, unrelated design. Keep using "
-    "the returned session_id for every later tool call.\n"
+    "1. Call open_ui_session first. For follow-ups, pass the known session_id. Without "
+    "an ID the active session is reused when available. Check the returned components "
+    "before editing. Use new_session=True only for a separate design requested by the "
+    "user. Pass the returned id as session_id to later tools and share live_url.\n"
     "2. Optionally call wait_for_viewer(session_id) to wait until the user's browser is "
     "connected before making edits.\n"
     "3. Build and refine the UI with add_widget / add_widgets / update_widget / "
@@ -55,13 +53,16 @@ MCP_INSTRUCTIONS = (
     "defaults, and property names. The canvas defaults to 390x844 but can be any size "
     "from 100 to 10000 px using set_canvas(session_id, width, height); geometry uses a "
     "top-left origin and is clamped to the current canvas.\n"
-    "   Optionally call list_templates and apply_template to start from a preset screen.\n"
-    "4. When ready, call request_review(message) and then wait_for_review. "
-    "The user can keep editing live before approving or requesting changes with a comment.\n"
+    "   Set horizontal on individual widgets or give stack members matching __groupId, "
+    "stack, gap and breakpoint props. An auto stack becomes a column below its breakpoint. "
+    "Check sizes with Preview. Configure message or URL actions on buttons, links and "
+    "single-line input submission. apply_template replaces the entire canvas.\n"
+    "4. When ready, call request_review(session_id, message) and then "
+    "wait_for_review(session_id). In protected workspaces the owner reviews the design. "
+    "A viewer connection alone does not indicate approval.\n"
     "5. If the review is rejected, apply the feedback in the SAME session and request review "
-    "again. If approved, call get_approved_code and write the returned files into the user's "
-    "codebase. Never treat code as final before the session status is approved at the current "
-    "revision."
+    "again. For requested exports, write only the files returned by "
+    "get_approved_code(session_id) after approval. generate_code is a preview."
 )
 
 
@@ -270,8 +271,9 @@ def build_mcp_server() -> MCPServer:
         design. The user's browser is opened/attached automatically when possible; also
         share the returned live_url as a fallback.
 
-        Returns the session id, live_url, revision, target, canvas size, components,
-        status, viewers, and whether the browser was opened. `canvas_width` and
+        Pass the returned id as session_id in later calls. Also returns live_url,
+        revision, target, canvas size, components, status, viewers, and whether
+        the browser was opened. `canvas_width` and
         `canvas_height` default to 390x844 and accept any size from 100 to 10000 px.
         Optional initial `widgets` (only when creating a new session) are objects like
         {"type": "Button", "x": 24, "y": 40, "width": 140, "height": 48,
@@ -653,8 +655,8 @@ def build_mcp_server() -> MCPServer:
         )
         if view.status == "approved":
             next_step = (
-                "User approved. Call get_approved_code to fetch the final files and write them "
-                "to the user's codebase."
+                "User approved. For a requested export, call get_approved_code "
+                "to fetch the approved files."
             )
         elif view.status == "rejected":
             next_step = (

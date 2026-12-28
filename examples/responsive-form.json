@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "name": "Newsletter signup",
+  "target": "react",
+  "canvas_width": 390,
+  "canvas_height": 844,
+  "components": [
+    {
+      "id": "widget-0",
+      "type": "Label",
+      "x": 24,
+      "y": 48,
+      "width": 342,
+      "height": 46,
+      "props": {
+        "text": "Stay in the loop",
+        "fontSize": 28,
+        "horizontal": "stretch"
+      }
+    },
+    {
+      "id": "widget-1",
+      "type": "Label",
+      "x": 24,
+      "y": 104,
+      "width": 342,
+      "height": 32,
+      "props": {
+        "text": "Get a monthly update in your inbox.",
+        "fontSize": 15,
+        "horizontal": "stretch"
+      }
+    },
+    {
+      "id": "widget-2",
+      "type": "TextField",
+      "x": 24,
+      "y": 168,
+      "width": 342,
+      "height": 48,
+      "props": {
+        "placeholder": "Email address",
+        "__groupId": "signup",
+        "stack": "auto",
+        "gap": 12,
+        "breakpoint": 600,
+        "action": "message",
+        "message": "Thanks for trying the demo!"
+      }
+    },
+    {
+      "id": "widget-3",
+      "type": "Button",
+      "x": 24,
+      "y": 228,
+      "width": 342,
+      "height": 48,
+      "props": {
+        "label": "Subscribe",
+        "__groupId": "signup",
+        "stack": "auto",
+        "gap": 12,
+        "breakpoint": 600,
+        "action": "message",
+        "message": "Thanks for trying the demo!"
+      }
+    }
+  ]
+}

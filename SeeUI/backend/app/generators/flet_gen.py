@@ -9,6 +9,7 @@ from app.constants import (
     DEFAULT_CANVAS_WIDTH,
     validate_canvas_size,
 )
+from app.generators.behavior import PYTHON_LAYOUT, action, prepare
 from app.generators.utils import (
     boolean,
     bounded,
@@ -43,11 +44,20 @@ CANVAS_HEIGHT = __CANVAS_HEIGHT__
 
 
 def main(page: ft.Page):
-    page.bgcolor = "#0f0f23"
+    page.bgcolor = "#ffffff"
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
-    page.add(
-        ft.Stack(
+    page.padding = 0
+
+    def show(message):
+        page.show_dialog(ft.SnackBar(content=ft.Text(message)))
+
+    def launch(url):
+        async def open_url(event):
+            await ft.UrlLauncher().launch_url(url)
+        return open_url
+
+    screen = ft.Stack(
             width=CANVAS_WIDTH,
             height=CANVAS_HEIGHT,
             controls=[
@@ -55,12 +65,39 @@ def main(page: ft.Page):
 
 _FOOTER = '''            ],
         )
-    )
+    page.add(screen)
 
 
 if __name__ == "__main__":
     ft.run(main)
 '''
+
+
+_RESIZE = '''
+    def resize(event=None):
+        view = page.width or CANVAS_WIDTH
+        screen.width = view
+        screen.height = CANVAS_HEIGHT
+        for index, spec in specs.items():
+            child = screen.controls[index]
+            child.left, child.top, child.width, child.height = frame(view, *spec)
+            screen.height = max(screen.height, child.top + child.height)
+        page.update()
+
+    page.scroll = ft.ScrollMode.AUTO
+    page.on_resize = resize
+    resize()
+'''
+
+
+def _handler(component: Component) -> str:
+    kind, value = action(component)
+    event = "on_submit" if component.type in ("TextField", "SearchBar") else "on_click"
+    if kind == "url":
+        return f"{event}=launch({python_string(value)}),"
+    if kind == "message":
+        return f"{event}=lambda e: show({python_string(value)}),"
+    return ""
 
 
 def _geometry(component: Component) -> tuple[float, float, float, float]:
@@ -91,12 +128,13 @@ def _text_field_border(color: str, radius: str) -> str:
 def _button(component: Component) -> str:
     props = component.props
     label = python_string(props.get("label", "Button"))
-    background = normalize_hex(props.get("background"), "#8a2be2")
+    background = normalize_hex(props.get("background"), "#185de0")
     color = normalize_hex(props.get("color"), "#ffffff")
     font_size = format_number(props.get("fontSize"), 16, minimum=1)
     radius = format_number(props.get("borderRadius"), 8, minimum=0)
     return f'''                ft.Button(
                     {_box(component)},
+                    {_handler(component)}
                     bgcolor={python_string(background)},
                     style=ft.ButtonStyle(
                         shape=ft.RoundedRectangleBorder(radius={radius}),
@@ -114,14 +152,15 @@ def _button(component: Component) -> str:
 def _text_field(component: Component) -> str:
     props = component.props
     placeholder = python_string(props.get("placeholder", "Type here..."))
-    background = normalize_hex(props.get("background"), "#2a003a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    border = normalize_hex(props.get("borderColor"), "#6a0dad")
+    background = normalize_hex(props.get("background"), "#f6f8fb")
+    color = normalize_hex(props.get("color"), "#203047")
+    border = normalize_hex(props.get("borderColor"), "#8593a6")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     radius = format_number(props.get("borderRadius"), 6, minimum=0)
     border_expr = _text_field_border(border, radius)
     return f'''                ft.TextField(
                     {_box(component)},
+                    {_handler(component)}
                     hint_text={placeholder},
                     text_size={font_size},
                     color={python_string(color)},
@@ -137,7 +176,7 @@ def _text_field(component: Component) -> str:
 def _label(component: Component) -> str:
     props = component.props
     text = python_string(props.get("text", "Label"))
-    color = normalize_hex(props.get("color"), "#e0e0e0")
+    color = normalize_hex(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 16, minimum=1)
     return f'''                ft.Container(
                     {_box(component)},
@@ -155,7 +194,7 @@ def _label(component: Component) -> str:
 
 def _rectangle(component: Component) -> str:
     props = component.props
-    background = normalize_hex(props.get("background"), "#8a2be2")
+    background = normalize_hex(props.get("background"), "#185de0")
     radius = format_number(props.get("borderRadius"), 12, minimum=0)
     return f'''                ft.Container(
                     {_box(component)},
@@ -168,8 +207,8 @@ def _rectangle(component: Component) -> str:
 def _switch(component: Component) -> str:
     props = component.props
     value = boolean(props.get("value"), True)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    inactive_color = normalize_hex(props.get("inactiveColor"), "#3a3a5c")
+    active_color = normalize_hex(props.get("activeColor"), "#185de0")
+    inactive_color = normalize_hex(props.get("inactiveColor"), "#93a2b8")
     thumb_color = normalize_hex(props.get("thumbColor"), "#ffffff")
     return f'''                ft.Switch(
                     {_box(component)},
@@ -186,8 +225,8 @@ def _checkbox(component: Component) -> str:
     props = component.props
     label = python_string(props.get("label", "Checkbox"))
     checked = boolean(props.get("checked"), True)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
+    active_color = normalize_hex(props.get("activeColor"), "#185de0")
+    color = normalize_hex(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     return f'''                ft.Checkbox(
                     {_box(component)},
@@ -206,8 +245,8 @@ def _checkbox(component: Component) -> str:
 def _slider(component: Component) -> str:
     props = component.props
     low, high, value = range_props(props)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    inactive_color = normalize_hex(props.get("inactiveColor"), "#3a3a5c")
+    active_color = normalize_hex(props.get("activeColor"), "#185de0")
+    inactive_color = normalize_hex(props.get("inactiveColor"), "#93a2b8")
     return f'''                ft.Slider(
                     {_box(component)},
                     value={format_number(value)},
@@ -222,8 +261,8 @@ def _slider(component: Component) -> str:
 def _progress_bar(component: Component) -> str:
     props = component.props
     value = bounded(props.get("value"), 60, 0, 100)
-    color = normalize_hex(props.get("color"), "#8a2be2")
-    track = normalize_hex(props.get("trackColor"), "#2a2a4a")
+    color = normalize_hex(props.get("color"), "#185de0")
+    track = normalize_hex(props.get("trackColor"), "#d9e3f3")
     radius = format_number(props.get("borderRadius"), 6, minimum=0)
     return f'''                ft.ProgressBar(
                     {_box(component)},
@@ -257,9 +296,9 @@ def _card(component: Component) -> str:
     props = component.props
     title = python_string(props.get("title", "Card title"))
     subtitle = python_string(props.get("subtitle", "Supporting text goes here"))
-    background = normalize_hex(props.get("background"), "#1e1e3a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    subtitle_color = normalize_hex(props.get("subtitleColor"), "#9a9ab5")
+    background = normalize_hex(props.get("background"), "#edf2f8")
+    color = normalize_hex(props.get("color"), "#203047")
+    subtitle_color = normalize_hex(props.get("subtitleColor"), "#54647b")
     font_size = number(props.get("fontSize"), 16, minimum=6)
     subtitle_size = max(font_size - 3, 6)
     radius = format_number(props.get("borderRadius"), 16, minimum=0)
@@ -301,12 +340,13 @@ def _floating_action_button(component: Component) -> str:
     _x, _y, width, height = _geometry(component)
     props = component.props
     icon = flet_icon_name(props.get("icon", "add"))
-    background = normalize_hex(props.get("background"), "#8a2be2")
+    background = normalize_hex(props.get("background"), "#185de0")
     color = normalize_hex(props.get("color"), "#ffffff")
     radius = format_number(props.get("borderRadius"), 16, minimum=0)
     icon_size = min(max(min(width, height) * 0.5, 12), 48)
     return f'''                ft.FloatingActionButton(
                     {_box(component)},
+                    {_handler(component)}
                     elevation=4,
                     bgcolor={python_string(background)},
                     foreground_color={python_string(color)},
@@ -324,7 +364,7 @@ def _avatar(component: Component) -> str:
     _x, _y, width, height = _geometry(component)
     props = component.props
     initials = python_string(props.get("initials", "AB"))
-    background = normalize_hex(props.get("background"), "#8a2be2")
+    background = normalize_hex(props.get("background"), "#185de0")
     color = normalize_hex(props.get("color"), "#ffffff")
     font_size = format_number(props.get("fontSize"), 22, minimum=1)
     radius = format_number(min(width, height) / 2, minimum=0)
@@ -344,7 +384,7 @@ def _avatar(component: Component) -> str:
 
 def _divider(component: Component) -> str:
     props = component.props
-    color = normalize_hex(props.get("color"), "#3a3a5c")
+    color = normalize_hex(props.get("color"), "#93a2b8")
     thickness = number(props.get("thickness"), 2, minimum=1)
     return f'''                ft.Container(
                     {_box(component)},
@@ -361,7 +401,7 @@ def _divider(component: Component) -> str:
 def _icon(component: Component) -> str:
     props = component.props
     icon = flet_icon_name(props.get("icon", "star"))
-    color = normalize_hex(props.get("color"), "#e0e0e0")
+    color = normalize_hex(props.get("color"), "#203047")
     size = format_number(props.get("size"), 36, minimum=1)
     return f'''                ft.Icon(
                     {_box(component)},
@@ -376,9 +416,9 @@ def _dropdown(component: Component) -> str:
     props = component.props
     options = normalize_options(props.get("options"))
     selected = normalize_choice(props.get("value"), options)
-    background = normalize_hex(props.get("background"), "#1e1e3a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    border = normalize_hex(props.get("borderColor"), "#3a3a5c")
+    background = normalize_hex(props.get("background"), "#edf2f8")
+    color = normalize_hex(props.get("color"), "#203047")
+    border = normalize_hex(props.get("borderColor"), "#93a2b8")
     font_size = format_number(props.get("fontSize"), 14, minimum=1)
     radius = format_number(props.get("borderRadius"), 8, minimum=0)
     options_block = "\n".join(
@@ -405,8 +445,8 @@ def _dropdown(component: Component) -> str:
 def _app_bar(component: Component) -> str:
     props = component.props
     title = python_string(props.get("title", "App title"))
-    background = normalize_hex(props.get("background"), "#1e1e3a")
-    color = normalize_hex(props.get("color"), "#ffffff")
+    background = normalize_hex(props.get("background"), "#edf2f8")
+    color = normalize_hex(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 20, minimum=1)
     radius = format_number(props.get("borderRadius"), 12, minimum=0)
     return f'''                ft.Container(
@@ -430,9 +470,9 @@ def _app_bar(component: Component) -> str:
 def _text_area(component: Component) -> str:
     props = component.props
     placeholder = python_string(props.get("placeholder", "Write a message..."))
-    background = normalize_hex(props.get("background"), "#2a003a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    border = normalize_hex(props.get("borderColor"), "#6a0dad")
+    background = normalize_hex(props.get("background"), "#f6f8fb")
+    color = normalize_hex(props.get("color"), "#203047")
+    border = normalize_hex(props.get("borderColor"), "#8593a6")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     radius = format_number(props.get("borderRadius"), 8, minimum=0)
     border_expr = _text_field_border(border, radius)
@@ -457,26 +497,23 @@ def _radio_button(component: Component) -> str:
     props = component.props
     label = python_string(props.get("label", "Radio option"))
     checked = boolean(props.get("checked"), True)
-    active_color = normalize_hex(props.get("activeColor"), "#8a2be2")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
+    active_color = normalize_hex(props.get("activeColor"), "#185de0")
+    color = normalize_hex(props.get("color"), "#203047")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     group_value = python_string("1" if checked else "0")
-    return f'''                ft.RadioGroup(
+    return f'''                ft.Container(
                     {_box(component)},
-                    value={group_value},
-                    content=ft.Row(
-                        spacing=0,
-                        controls=[
-                            ft.Radio(
-                                value="1",
-                                label={label},
-                                active_color={python_string(active_color)},
-                                label_style=ft.TextStyle(
-                                    color={python_string(color)},
-                                    size={font_size},
-                                ),
+                    content=ft.RadioGroup(
+                        value={group_value},
+                        content=ft.Radio(
+                            value="1",
+                            label={label},
+                            active_color={python_string(active_color)},
+                            label_style=ft.TextStyle(
+                                color={python_string(color)},
+                                size={font_size},
                             ),
-                        ],
+                        ),
                     ),
                 ),
 '''
@@ -485,14 +522,15 @@ def _radio_button(component: Component) -> str:
 def _search_bar(component: Component) -> str:
     props = component.props
     placeholder = python_string(props.get("placeholder", "Search..."))
-    background = normalize_hex(props.get("background"), "#1e1e3a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
-    border = normalize_hex(props.get("borderColor"), "#3a3a5c")
+    background = normalize_hex(props.get("background"), "#edf2f8")
+    color = normalize_hex(props.get("color"), "#203047")
+    border = normalize_hex(props.get("borderColor"), "#93a2b8")
     font_size = format_number(props.get("fontSize"), 14, minimum=1)
     radius = format_number(props.get("borderRadius"), 999, minimum=0)
     border_expr = _text_field_border(border, radius)
     return f'''                ft.TextField(
                     {_box(component)},
+                    {_handler(component)}
                     hint_text={placeholder},
                     text_size={font_size},
                     color={python_string(color)},
@@ -509,7 +547,7 @@ def _search_bar(component: Component) -> str:
 def _badge(component: Component) -> str:
     props = component.props
     label = python_string(props.get("label", "New"))
-    background = normalize_hex(props.get("background"), "#8a2be2")
+    background = normalize_hex(props.get("background"), "#185de0")
     color = normalize_hex(props.get("color"), "#ffffff")
     font_size = format_number(props.get("fontSize"), 12, minimum=1)
     radius = format_number(props.get("borderRadius"), 999, minimum=0)
@@ -534,13 +572,14 @@ def _link(component: Component) -> str:
     props = component.props
     text = python_string(props.get("text", "Learn more"))
     underline = boolean(props.get("underline"), True)
-    color = normalize_hex(props.get("color"), "#a855f7")
+    color = normalize_hex(props.get("color"), "#145ad6")
     font_size = format_number(props.get("fontSize"), 15, minimum=1)
     decoration = (
         "ft.TextDecoration.UNDERLINE" if underline else "ft.TextDecoration.NONE"
     )
     return f'''                ft.Container(
                     {_box(component)},
+                    {_handler(component)}
                     alignment=ft.Alignment.CENTER_LEFT,
                     content=ft.Text(
                         {text},
@@ -558,8 +597,8 @@ def _link(component: Component) -> str:
 def _alert(component: Component) -> str:
     props = component.props
     message = python_string(props.get("message", "This is an alert message."))
-    background = normalize_hex(props.get("background"), "#2a1f4a")
-    color = normalize_hex(props.get("color"), "#e0e0e0")
+    background = normalize_hex(props.get("background"), "#e8f0fe")
+    color = normalize_hex(props.get("color"), "#203047")
     accent = normalize_hex(props.get("accentColor"), "#fbbf24")
     font_size = format_number(props.get("fontSize"), 14, minimum=1)
     radius = format_number(props.get("borderRadius"), 12, minimum=0)
@@ -595,8 +634,8 @@ def _alert(component: Component) -> str:
 def _circle(component: Component) -> str:
     _x, _y, width, height = _geometry(component)
     props = component.props
-    background = normalize_hex(props.get("background"), "#8a2be2")
-    border_color = normalize_hex(props.get("borderColor"), "#a855f7")
+    background = normalize_hex(props.get("background"), "#185de0")
+    border_color = normalize_hex(props.get("borderColor"), "#145ad6")
     border_width = number(props.get("borderWidth"), 0, minimum=0)
     radius = format_number(min(width, height) / 2, minimum=0)
     border = (
@@ -648,6 +687,7 @@ def generate_flet(
     width, height = validate_canvas_size(canvas_width, canvas_height)
     token = _canvas.set((width, height))
     try:
+        components = prepare(components, width, height)
         blocks = []
         for component in components:
             block = _BUILDERS[component.type](component)
@@ -656,6 +696,13 @@ def generate_flet(
         header = _HEADER.replace("__CANVAS_WIDTH__", format_number(width)).replace(
             "__CANVAS_HEIGHT__", format_number(height)
         )
-        return {"main.py": format_source(header + body + _FOOTER)}
+        specs = {i: c.props["__frame"] for i, c in enumerate(components) if "__frame" in c.props}
+        footer = _FOOTER
+        if specs:
+            header = header.replace("def main(", PYTHON_LAYOUT + "\ndef main(")
+            footer = footer.replace(
+                "    page.add(screen)", f"    page.add(screen)\n    specs = {specs}\n" + _RESIZE
+            )
+        return {"main.py": format_source(header + body + footer)}
     finally:
         _canvas.reset(token)
