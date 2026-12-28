@@ -892,6 +892,15 @@ _BUILDERS = {
     "Circle": _circle,
 }
 
+for _type in (
+    "Container", "NavigationBar", "Sidebar", "Tabs", "Modal", "Toast", "Breadcrumbs",
+    "RadioGroup", "DatePicker", "TimePicker", "FileUpload", "PasswordField",
+    "ValidationMessage", "Table", "Pagination", "ProgressRing", "Chart", "Calendar",
+    "Timeline", "EmptyState", "Hero", "PricingCard", "FeatureCard", "Testimonial",
+    "Accordion", "Footer", "CookieBanner", "SocialLinks", "Video",
+):
+    _BUILDERS[_type] = _card
+
 
 def generate_kivy(
     components: list[Component],

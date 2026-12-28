@@ -376,6 +376,25 @@ def test_react_generator():
     assert "left: 24" in code
 
 
+def test_react_generator_supports_gradient_backgrounds():
+    code = generate_react(
+        [
+            Component(
+                id="gradient-button",
+                type="Button",
+                props={
+                    "label": "Gradient",
+                    "fillType": "gradient",
+                    "gradientStart": "#185de0",
+                    "gradientEnd": "#7dd3fc",
+                    "gradientAngle": 135,
+                },
+            )
+        ]
+    )["App.jsx"]
+    assert "linear-gradient(135deg, #185de0, #7dd3fc)" in code
+
+
 def test_react_generator_emits_accessible_semantics():
     files = generate_react(ALL_COMPONENTS)
     code = files["App.jsx"]

@@ -329,6 +329,46 @@ export const COMPONENT_DEFAULTS = {
   },
 };
 
+const EXTRA_COMPONENT_DEFAULTS = {
+  Container: [320, 180, { title: 'Container' }],
+  NavigationBar: [360, 64, { title: 'Navigation', items: ['Home', 'About', 'Contact'] }],
+  Sidebar: [220, 420, { title: 'Menu', items: ['Home', 'Settings'] }],
+  Tabs: [320, 52, { items: ['Overview', 'Details', 'Activity'], value: 'Overview' }],
+  Modal: [320, 220, { title: 'Dialog', message: 'Dialog content' }],
+  Toast: [280, 56, { message: 'Saved successfully', color: '#203047' }],
+  Breadcrumbs: [320, 32, { items: ['Home', 'Page'] }],
+  RadioGroup: [220, 100, { items: ['Option A', 'Option B'], value: 'Option A' }],
+  DatePicker: [220, 48, { placeholder: 'Choose a date' }],
+  TimePicker: [220, 48, { placeholder: 'Choose a time' }],
+  FileUpload: [280, 120, { label: 'Upload a file' }],
+  PasswordField: [220, 48, { placeholder: 'Password' }],
+  ValidationMessage: [280, 32, { message: 'Please check this field', color: '#b82731' }],
+  Table: [420, 220, { title: 'Data table', columns: ['Name', 'Status', 'Updated'] }],
+  Pagination: [240, 44, { current: 1, total: 5 }],
+  ProgressRing: [80, 80, { value: 65, color: '#185de0' }],
+  Chart: [420, 240, { title: 'Chart' }],
+  Calendar: [320, 260, { title: 'Calendar' }],
+  Timeline: [300, 240, { title: 'Timeline' }],
+  EmptyState: [300, 180, { title: 'Nothing here', message: 'Add your first item' }],
+  Hero: [
+    640,
+    300,
+    { title: 'Build something great', subtitle: 'A short introduction', label: 'Get started' },
+  ],
+  PricingCard: [280, 360, { title: 'Pro', subtitle: '$29 / month', label: 'Choose plan' }],
+  FeatureCard: [280, 180, { title: 'Feature title', subtitle: 'Feature description' }],
+  Testimonial: [340, 180, { title: 'Customer name', subtitle: 'A helpful testimonial' }],
+  Accordion: [360, 180, { title: 'Frequently asked question', message: 'Answer content' }],
+  Footer: [640, 120, { title: 'SeeUI', subtitle: 'Built with SeeUI' }],
+  CookieBanner: [420, 90, { message: 'This site uses cookies', label: 'Accept' }],
+  SocialLinks: [220, 44, { items: ['GitHub', 'LinkedIn', 'X'] }],
+  Video: [420, 240, { src: '', label: 'Video' }],
+};
+
+Object.entries(EXTRA_COMPONENT_DEFAULTS).forEach(([type, [width, height, props]]) => {
+  COMPONENT_DEFAULTS[type] = { width, height, props };
+});
+
 export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFAULTS);
 
 export function createComponent(

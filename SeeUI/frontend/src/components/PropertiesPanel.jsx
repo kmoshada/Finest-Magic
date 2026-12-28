@@ -761,11 +761,31 @@ export function PropertiesPanel({
       )}
       <section className="prop-group">
         <h4>Responsive layout</h4>
-        <Field label="Horizontal sizing" hint="Use Preview to try different screen sizes.">
+        <Field
+          label="Horizontal sizing"
+          hint="Applies to this canvas now. Use Preview to compare mobile, tablet, desktop and widescreen sizes."
+        >
           <select
             className="input"
             value={props.horizontal || 'fixed'}
-            onChange={(e) => setProp('horizontal')(e.target.value)}
+            onChange={(e) => {
+              const horizontal = e.target.value;
+              setProp('horizontal')(horizontal);
+              const margin = 24;
+              if (horizontal === 'right') {
+                onChangeGeometry(component.id, {
+                  x: Math.max(0, canvasWidth - component.width - margin),
+                });
+              } else if (horizontal === 'center') {
+                onChangeGeometry(component.id, {
+                  x: Math.max(0, (canvasWidth - component.width) / 2),
+                });
+              } else if (horizontal === 'stretch') {
+                onChangeGeometry(component.id, {
+                  width: Math.max(MIN_SIZE, canvasWidth - component.x - margin),
+                });
+              }
+            }}
           >
             <option value="fixed">Fixed left</option>
             <option value="right">Pin right</option>
@@ -780,6 +800,42 @@ export function PropertiesPanel({
           schema.style.map((row) => renderRow(row, props, setProp))
         ) : (
           <p className="prop-note">This widget has no editable style properties.</p>
+        )}
+        {schema.style.some((row) => row.some((field) => field.key === 'background')) && (
+          <>
+            <Field label="Fill type">
+              <select
+                className="input"
+                value={props.fillType || 'solid'}
+                onChange={(event) => setProp('fillType')(event.target.value)}
+              >
+                <option value="solid">Solid color</option>
+                <option value="gradient">Linear gradient</option>
+              </select>
+            </Field>
+            {props.fillType === 'gradient' && (
+              <>
+                <ColorInput
+                  label="Gradient start"
+                  value={props.gradientStart || '#185de0'}
+                  onChange={setProp('gradientStart')}
+                />
+                <ColorInput
+                  label="Gradient end"
+                  value={props.gradientEnd || '#7dd3fc'}
+                  onChange={setProp('gradientEnd')}
+                />
+                <Field label="Gradient angle">
+                  <NumberInput
+                    value={props.gradientAngle ?? 135}
+                    min={0}
+                    max={360}
+                    onChange={setProp('gradientAngle')}
+                  />
+                </Field>
+              </>
+            )}
+          </>
         )}
       </section>
 
