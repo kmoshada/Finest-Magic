@@ -12,6 +12,7 @@ test('preview reflows grouped widgets and runs submit actions without changing t
       fileURLToPath(new URL('../../../examples/responsive-form.json', import.meta.url))
     );
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await page.getByLabel('Preview size').selectOption('mobile_portrait');
   const input = page.getByPlaceholder('Email address');
   const button = page.getByRole('button', { name: 'Subscribe' });
   const first = await input.boundingBox();
@@ -56,4 +57,18 @@ test('compact editor supports widget search, keyboard selection and actions', as
   expect(message.message()).toBe('Saved');
   await message.accept();
   await click;
+});
+
+test('horizontal sizing is visible as soon as preview opens', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add Button', exact: true }).click();
+  const widget = page.locator('[data-component-type="Button"]');
+  const before = await widget.boundingBox();
+  await page.getByLabel('Horizontal sizing').selectOption('stretch');
+  const afterEdit = await widget.boundingBox();
+  expect(afterEdit.width).toBeGreaterThan(before.width);
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.getByLabel('Preview size')).toHaveValue('desktop');
+  const after = await page.getByRole('button', { name: 'Button', exact: true }).boundingBox();
+  expect(after.width).toBeGreaterThan(before.width);
 });

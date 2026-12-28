@@ -1,6 +1,6 @@
 {
-  "short_name": "SeeUI",
-  "name": "SeeUI Visual Builder",
+  "short_name": "Finest-Magic",
+  "name": "Finest-Magic Visual Builder",
   "icons": [{ "src": "mark.svg", "sizes": "any", "type": "image/svg+xml" }],
   "start_url": ".",
   "display": "standalone",

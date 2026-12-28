@@ -57,6 +57,11 @@ export function Canvas({
   const [fit, setFit] = useState(true);
   const safeZoom = clampZoom(zoom);
 
+  useEffect(() => {
+    setPreset(preview ? 'desktop' : '');
+    setFit(true);
+  }, [preview]);
+
   useEffect(() => () => marqueeCleanupRef.current?.(), []);
 
   useEffect(() => {

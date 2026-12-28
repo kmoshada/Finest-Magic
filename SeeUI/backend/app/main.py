@@ -98,7 +98,7 @@ class MCPAuthMiddleware:
 
 
 app = FastAPI(
-    title="SeeUI API",
+    title="Finest-Magic API",
     version="0.5.0",
     description=(
         "Turns a JSON design into Kivy, React, Flutter, or Flet source code, "
@@ -173,7 +173,7 @@ if static_dir is None:
     @app.get("/", tags=["health"])
     def root() -> dict[str, str]:
         return {
-            "message": "SeeUI backend is running",
+            "message": "Finest-Magic backend is running",
             "docs": "/docs",
             "mcp": "/mcp",
         }

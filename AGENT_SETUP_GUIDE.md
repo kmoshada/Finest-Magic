@@ -1,6 +1,6 @@
-# SeeUI — AI Agent Setup, Skill & Update Guide
+# Finest-Magic — AI Agent Setup, Skill & Update Guide
 
-This guide explains how to install **SeeUI**, configure the **`seeui-live-design`** skill and MCP server for AI agents, and check for or apply updates.
+This guide explains how to install **Finest-Magic**, configure the **`seeui-live-design`** skill and MCP server for AI agents, and check for or apply updates.
 
 ---
 
@@ -14,12 +14,12 @@ This guide explains how to install **SeeUI**, configure the **`seeui-live-design
 
 ---
 
-## 2. Install & Run SeeUI
+## 2. Install & Run Finest-Magic
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/kmoshada/Python_UI_Maker.git seeUI
+git clone https://github.com/kmoshada/Python_UI_Maker.git Finest-Magic
 cd seeUI
 ```
 
@@ -80,7 +80,7 @@ npm run dev
 
 ## 3. Set Up the MCP Connection for AI Agents
 
-Add SeeUI as a **Streamable HTTP** MCP server in your AI IDE or agent tool (Antigravity, Claude Code, Codex, OpenCode, Cursor, Windsurf, Cline, etc.):
+Add Finest-Magic as a **Streamable HTTP** MCP server in your AI IDE or agent tool (Antigravity, Claude Code, Codex, OpenCode, Cursor, Windsurf, Cline, etc.):
 
 ### Standard JSON config (Antigravity, Cursor, Windsurf, Claude Desktop, and most MCP clients)
 
@@ -169,7 +169,7 @@ Once installed, restart or reload your AI IDE/agent so it picks up both the MCP 
 
 ---
 
-## 5. Check for Updates & Update SeeUI
+## 5. Check for Updates & Update Finest-Magic
 
 ### Check if updates are available
 
@@ -190,7 +190,7 @@ If `git log` outputs commits, updates are available.
 git pull origin $(git rev-parse --abbrev-ref HEAD)
 ```
 
-### Rebuild / restart SeeUI
+### Rebuild / restart Finest-Magic
 
 **If using Docker Compose (single-container):**
 

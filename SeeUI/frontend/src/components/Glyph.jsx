@@ -56,7 +56,7 @@ export function Glyph({ name, size = 16 }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={paths[name === 'SearchBar' ? 'search' : name]} />
+      <path d={paths[name === 'SearchBar' ? 'search' : name] || paths.widgets} />
     </svg>
   );
 }

@@ -1,11 +1,11 @@
 ---
 name: seeui-live-design
-description: Create or edit a live SeeUI canvas through MCP, add responsive layouts and interactions, and retrieve approved React, Flutter, Kivy or Flet code. Use for SeeUI design requests, follow-up edits to a live session, and exports from that session.
+description: Create or edit a live Finest-Magic canvas through MCP, add responsive layouts and interactions, and retrieve approved React, Flutter, Kivy or Flet code. Use for Finest-Magic design requests, follow-up edits to a live session, and exports from that session.
 ---
 
-# SeeUI live design
+# Finest-Magic live design
 
-Use the connected SeeUI MCP server to edit the canvas the user can see.
+Use the connected Finest-Magic MCP server to edit the canvas the user can see.
 For work on the editor's own source code, use the repository workflow.
 
 ## Open the right canvas

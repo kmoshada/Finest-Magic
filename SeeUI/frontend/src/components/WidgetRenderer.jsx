@@ -21,6 +21,7 @@ import { Badge } from './widgets/Badge';
 import { Link } from './widgets/Link';
 import { Alert } from './widgets/Alert';
 import { Circle } from './widgets/Circle';
+import { GenericWidget } from './widgets/GenericWidget';
 
 const WIDGETS = {
   Button,
@@ -48,8 +49,48 @@ const WIDGETS = {
   Circle,
 };
 
+const GENERIC_WIDGETS = [
+  'Container',
+  'NavigationBar',
+  'Sidebar',
+  'Tabs',
+  'Modal',
+  'Toast',
+  'Breadcrumbs',
+  'RadioGroup',
+  'DatePicker',
+  'TimePicker',
+  'FileUpload',
+  'PasswordField',
+  'ValidationMessage',
+  'Table',
+  'Pagination',
+  'ProgressRing',
+  'Chart',
+  'Calendar',
+  'Timeline',
+  'EmptyState',
+  'Hero',
+  'PricingCard',
+  'FeatureCard',
+  'Testimonial',
+  'Accordion',
+  'Footer',
+  'CookieBanner',
+  'SocialLinks',
+  'Video',
+];
+
+for (const type of GENERIC_WIDGETS)
+  WIDGETS[type] = (props) => <GenericWidget type={type} {...props} />;
+
 export function WidgetRenderer({ type, props }) {
   const Widget = WIDGETS[type];
   if (!Widget) return null;
-  return <Widget {...props} />;
+  const resolvedProps = { ...props };
+  if (props?.fillType === 'gradient') {
+    const angle = Number.isFinite(Number(props.gradientAngle)) ? Number(props.gradientAngle) : 135;
+    resolvedProps.background = `linear-gradient(${angle}deg, ${props.gradientStart || '#185de0'}, ${props.gradientEnd || '#7dd3fc'})`;
+  }
+  return <Widget {...resolvedProps} />;
 }

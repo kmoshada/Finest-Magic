@@ -40,7 +40,7 @@ from app.templates import get_template, get_template_catalog
 from app.widgets import WIDGET_TYPES, build_component, get_widget_catalog
 
 MCP_INSTRUCTIONS = (
-    "You are connected to a self-hosted SeeUI live design canvas. "
+    "You are connected to a self-hosted Finest-Magic live design canvas. "
     "The user can watch the design being built live in their browser. Typical workflow:\n"
     "1. Call open_ui_session first. For follow-ups, pass the known session_id. Without "
     "an ID the active session is reused when available. Check the returned components "
@@ -197,8 +197,8 @@ def _build_components(view: Any, specs: list[dict[str, Any]]) -> list[Component]
 
 def build_mcp_server() -> MCPServer:
     mcp = MCPServer(
-        name="seeui",
-        title="SeeUI Live Design",
+        name="finest-magic",
+        title="Finest-Magic Live Design",
         version="0.5.0",
         instructions=MCP_INSTRUCTIONS,
     )

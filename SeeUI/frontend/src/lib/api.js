@@ -56,7 +56,7 @@ export async function downloadProjectArchive({
   const match = /filename="?([^";]+)"?/i.exec(disposition);
   return {
     blob: response.data,
-    filename: match?.[1] || `seeui-${target}.zip`,
+    filename: match?.[1] || `finest-magic-${target}.zip`,
   };
 }
 

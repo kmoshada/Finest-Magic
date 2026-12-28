@@ -170,7 +170,7 @@ _TEMPLATE_DEFS: dict[str, dict[str, Any]] = {
                 30,
                 180,
                 36,
-                {"text": "SeeUI", "color": "#18212e", "fontSize": 24},
+                {"text": "Finest-Magic", "color": "#18212e", "fontSize": 24},
             ),
             (
                 "dash-nav-dashboard",

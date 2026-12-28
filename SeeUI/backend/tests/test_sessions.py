@@ -80,7 +80,8 @@ def test_widget_catalog():
         for preset in canvas["presets"]
     )
     assert data["widget_types"] == list(WIDGET_SPECS)
-    assert len(data["widget_types"]) == 23
+    assert len(data["widget_types"]) == len(WIDGET_SPECS)
+    assert {"Container", "Tabs", "Table", "Hero", "Modal"} <= set(data["widget_types"])
     assert [target["id"] for target in data["targets"]] == [
         "kivy",
         "react",
@@ -900,14 +901,14 @@ def test_mcp_http_bearer_token(monkeypatch):
             headers={**headers, "Authorization": "Bearer secret-token"},
         )
         assert authorized.status_code == 200
-        assert "seeui" in authorized.text
+        assert "finest-magic" in authorized.text
         assert "live design canvas" in authorized.text
 
         # Without a configured token, the MCP endpoint is open.
         monkeypatch.delenv("SEEUI_MCP_TOKEN", raising=False)
         open_response = http.post("/mcp", json=init_body, headers=headers)
         assert open_response.status_code == 200
-        assert "seeui" in open_response.text
+        assert "finest-magic" in open_response.text
 
 
 def test_mcp_open_reuses_active_session_and_auto_opens(monkeypatch):

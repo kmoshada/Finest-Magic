@@ -23,7 +23,7 @@ export function Toolbar({
     <header className="toolbar">
       <h1 className="brand">
         <img src="/mark.svg" width="31" height="31" alt="" />
-        SeeUI
+        Finest-Magic
       </h1>
       <button
         className="document-name"
