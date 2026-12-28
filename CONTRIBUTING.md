@@ -1,7 +1,7 @@
 # Contributing to Finest-Magic
 
-The browser editor lives in `SeeUI/frontend`. The API, live sessions, MCP tools,
-and four code generators live in `SeeUI/backend`. Follow the
+The browser editor lives in `Finest-Magic/frontend`. The API, live sessions, MCP tools,
+and four code generators live in `Finest-Magic/backend`. Follow the
 [development setup](README.md#local-development) to run both.
 
 ## Try a design
@@ -17,7 +17,7 @@ Use **Projects → Import JSON** and choose one of these files.
 ## Change a widget
 
 1. Keep the catalog in `backend/app/widgets.py` and editor defaults in
-   `frontend/src/lib/constants.js` consistent. Paths here are relative to `SeeUI/`.
+   `frontend/src/lib/constants.js` consistent. Paths here are relative to `Finest-Magic/`.
 2. Update the renderer in `frontend/src/components/widgets/` and its fields in
    `PropertiesPanel.jsx`. For new types, register the model, toolbox, glyph,
    and widget renderer. Preserve older design JSON where possible.
@@ -30,7 +30,7 @@ Use **Projects → Import JSON** and choose one of these files.
 
 ## Run checks
 
-From `SeeUI/backend` run the following commands.
+From `Finest-Magic/backend` run the following commands.
 
 ```sh
 uv sync --frozen
@@ -38,7 +38,7 @@ uv run pytest -q
 uv run ruff check .
 ```
 
-From `SeeUI/frontend` run these commands.
+From `Finest-Magic/frontend` run these commands.
 
 ```sh
 npm ci

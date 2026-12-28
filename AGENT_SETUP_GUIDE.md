@@ -48,7 +48,7 @@ The MCP bearer token is separate from owner and viewer passwords. If a
 workspace password is configured, MCP requires a token to start accepting
 requests.
 
-Example `.env` inside `SeeUI/`:
+Example `.env` inside `Finest-Magic/`:
 
 ```env
 SEEUI_PUBLIC_URL=http://localhost:8000
@@ -63,7 +63,7 @@ SEEUI_MCP_ALLOWED_ORIGINS=http://localhost:8000
 Terminal 1 (backend):
 
 ```bash
-cd SeeUI/backend
+cd Finest-Magic/backend
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 ```
@@ -71,7 +71,7 @@ uv run uvicorn app.main:app --reload --port 8000
 Terminal 2 (frontend):
 
 ```bash
-cd SeeUI/frontend
+cd Finest-Magic/frontend
 npm install
 npm run dev
 ```
@@ -203,7 +203,7 @@ curl http://localhost:8000/health
 **If running locally:**
 
 ```bash
-cd SeeUI/backend && uv sync
+cd Finest-Magic/backend && uv sync
 cd ../frontend && npm install && npm run build
 ```
 
@@ -222,7 +222,7 @@ cp SKILL.md /path/to/your-project/.opencode/skills/seeui-live-design/SKILL.md
 ### Verify after updating (optional)
 
 ```bash
-cd SeeUI/backend && uv run pytest && uv run ruff check app tests
+cd Finest-Magic/backend && uv run pytest && uv run ruff check app tests
 cd ../frontend && npm test -- --run && npm run build
 ```
 

@@ -10,24 +10,24 @@ for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**
 seeUI/
 ├── README.md
 ├── LICENSE
-└── SeeUI/
+└── Finest-Magic/
     ├── docker-compose.yml
     ├── backend/    # FastAPI + uv + MCP server
     └── frontend/   # React 19 (CRA) + @dnd-kit
 ```
 
-- **Backend (`SeeUI/backend/`)**
+- **Backend (`Finest-Magic/backend/`)**
   - `app/main.py` — FastAPI app, CORS, MCP mount/auth, lifespan.
   - `app/{models,widgets,templates,scaffolds,sessions}.py` — shared data models, widget catalog, starter templates, project scaffolds, live sessions and review workflow.
   - `app/routes/` — REST endpoints (`/api/generate`, `/api/projects`, `/api/templates`, `/api/widgets`, `/api/sessions`) and the WebSocket route (`/ws/sessions/{id}`).
   - `app/mcp_server.py` — MCP tools exposed at `/mcp`.
   - `app/generators/` — code generators for Kivy, React, Flutter, and Flet (`registry.py` maps targets; `utils.py` holds shared helpers).
   - `tests/` — pytest suite.
-- **Frontend (`SeeUI/frontend/`)**
+- **Frontend (`Finest-Magic/frontend/`)**
   - `src/components/` — editor UI: toolbar, toolbox, layers, canvas, properties, code viewer, and widget previews.
   - `src/hooks/` — document history and live-session state.
   - `src/lib/` — API client, constants, icons, and utilities.
-- **Deployment** — a Dockerfile per service, plus `nginx.conf` for the frontend and `docker-compose.yml` at the `SeeUI/` root.
+- **Deployment** — a Dockerfile per service, plus `nginx.conf` for the frontend and `docker-compose.yml` at the `Finest-Magic/` root.
 
 ## graphify
 

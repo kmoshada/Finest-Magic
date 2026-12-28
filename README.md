@@ -8,7 +8,7 @@ for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**
 
 [Run with Docker](#quick-start-docker) · [Example designs](examples/) · [Contributing](CONTRIBUTING.md)
 
-![Finest-Magic](SeeUI/frontend/public/social-preview.png)
+![Finest-Magic](Finest-Magic/frontend/public/social-preview.png)
 
 ## Features
 
@@ -80,7 +80,7 @@ for **Kivy (Python)**, **React (JSX)**, **Flutter (Dart)**, or **Flet (Python)**
 seeUI/
 ├── LICENSE
 ├── README.md
-└── SeeUI/
+└── Finest-Magic/
     ├── Dockerfile + docker-compose.yml
     ├── backend/                  # FastAPI + uv + MCP server
     │   ├── pyproject.toml
@@ -167,8 +167,8 @@ The MCP endpoint is `http://localhost:8000/mcp`. The Compose service is named
 
 ### Shared installations
 
-Copy [SeeUI/.env.example](SeeUI/.env.example) to `SeeUI/.env`, set the values
-below, then run `docker compose up -d --build` from `SeeUI/`.
+Copy [Finest-Magic/.env.example](Finest-Magic/.env.example) to `Finest-Magic/.env`, set the values
+below, then run `docker compose up -d --build` from `Finest-Magic/`.
 
 - Compose binds to `127.0.0.1` by default. Keep this for a reverse proxy on
   the same host. Set `SEEUI_BIND_ADDRESS` explicitly if you need a different
@@ -193,7 +193,7 @@ below, then run `docker compose up -d --build` from `SeeUI/`.
 
 ### Backup, upgrade and restore
 
-Run these commands from `SeeUI/` before an upgrade. Stop edits, then copy
+Run these commands from `Finest-Magic/` before an upgrade. Stop edits, then copy
 the entire data directory to a new backup folder outside the repository.
 
 ```sh
@@ -235,7 +235,7 @@ Keep the original volume until you have verified the restored projects.
 
 ### Backend-only Docker image
 
-To serve the API and MCP without the bundled editor, build from `SeeUI/backend/`.
+To serve the API and MCP without the bundled editor, build from `Finest-Magic/backend/`.
 The following local example reads the same environment file if you created it.
 
 ```sh
@@ -313,7 +313,7 @@ Prerequisites: [uv](https://docs.astral.sh/uv/) (it will fetch Python 3.12 if
 needed).
 
 ```bash
-cd "SeeUI/backend"
+cd "Finest-Magic/backend"
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 ```
@@ -330,7 +330,7 @@ uv run ruff check .
 Prerequisites: Node.js 20+.
 
 ```bash
-cd "SeeUI/frontend"
+cd "Finest-Magic/frontend"
 npm install
 npm run dev
 ```
@@ -540,7 +540,7 @@ session it remains the standalone builder.
 | `SEEUI_PUBLIC_URL` | Docker `http://localhost:8000`, development `http://localhost:3000` | Frontend base URL used to build live and share links |
 | `SEEUI_AUTO_OPEN` | Docker `0`, development `1` | Open the live URL in the local browser when a display is available (set `0` to disable) |
 | `SEEUI_MCP_TOKEN` | empty | Separate bearer token for MCP, required with workspace login |
-| `SEEUI_DATA_DIR` | `SeeUI/backend/.data` (Docker: `/data`) | Session JSON + SQLite project storage directory; set `off` to disable persistence |
+| `SEEUI_DATA_DIR` | `Finest-Magic/backend/.data` (Docker: `/data`) | Session JSON + SQLite project storage directory; set `off` to disable persistence |
 | `SEEUI_MCP_ALLOWED_HOSTS` | empty (DNS rebinding check off) | Comma-separated `Host` headers allowed on `/mcp`, e.g. `localhost:8000,ui.example.com` |
 | `SEEUI_MCP_ALLOWED_ORIGINS` | empty | Comma-separated `Origin` headers allowed on `/mcp`, e.g. `https://ui.example.com` |
 
